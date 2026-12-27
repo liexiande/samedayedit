@@ -132,19 +132,34 @@
       align-items: center;
       justify-content: center;
       opacity: 0;
-      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 1.35s cubic-bezier(0.37, 0, 0.63, 1);
       pointer-events: none;
+      will-change: opacity;
     }
     .slide-layer.active { opacity: 1; }
-    .slide-layer img {
+    .slide-frame {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       max-width: 100%;
       max-height: 100%;
+      overflow: hidden;
+    }
+    .slide-layer img {
+      max-width: 100%;
+      max-height: calc(100vh - 90px);
       object-fit: contain;
       display: block;
       transform: scale(1);
-      transition: transform 7s ease-out;
+      will-change: transform;
     }
-    .slide-layer.active img { transform: scale(1.028); }
+    .slide-layer.zooming img {
+      animation: kenBurnsIn var(--slide-zoom-dur, 6.5s) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+    @keyframes kenBurnsIn {
+      0%   { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
 
     /* ==========================================
        TEXT SLIDE LAYER (PAGE KOSONG ISI TULISAN)
@@ -158,16 +173,20 @@
       justify-content: center;
       text-align: center;
       opacity: 0;
-      transform: translateY(10px);
+      transform: scale(0.985);
       filter: blur(4px);
-      transition: opacity 1.0s ease, transform 1.0s ease, filter 1.0s ease;
+      transition: opacity 1.3s cubic-bezier(0.37, 0, 0.63, 1), filter 1.2s ease;
       pointer-events: none;
       z-index: 6;
     }
     #textSlideLayer.active {
       opacity: 1;
-      transform: translateY(0);
       filter: blur(0);
+      animation: textSlowZoom var(--slide-zoom-dur, 6.5s) ease-out forwards;
+    }
+    @keyframes textSlowZoom {
+      0%   { transform: scale(0.985); }
+      100% { transform: scale(1.035); }
     }
     #textSlideMain {
       font-family: "Times New Roman", Times, Georgia, serif;
@@ -294,24 +313,6 @@
       text-shadow: var(--caption-shadow);
     }
 
-    /* Gradasi Bawah Seamless ke Footer */
-    #footerGradient {
-      position: absolute;
-      left: 0; right: 0; bottom: 0;
-      height: clamp(120px, 20%, 190px);
-      background: linear-gradient(
-        to top,
-        rgba(var(--bar-rgb), 1) 0%,
-        rgba(var(--bar-rgb), 0.94) 28%,
-        rgba(var(--bar-rgb), 0.65) 56%,
-        rgba(var(--bar-rgb), 0.22) 82%,
-        rgba(var(--bar-rgb), 0) 100%
-      );
-      pointer-events: none;
-      z-index: 7;
-      transition: background 0.8s ease;
-    }
-
     /* Typewriter Cursor */
     .tw-cursor {
       display: inline-block;
@@ -366,8 +367,8 @@
           <img src="back logo.png" alt="L.X.D Weddings by LIEXIANDE" />
         </div>
       </div>
-      <div class="slide-layer" id="layerA"><img referrerpolicy="no-referrer" /></div>
-      <div class="slide-layer" id="layerB"><img referrerpolicy="no-referrer" /></div>
+      <div class="slide-layer" id="layerA"><div class="slide-frame"><img referrerpolicy="no-referrer" /></div></div>
+      <div class="slide-layer" id="layerB"><div class="slide-frame"><img referrerpolicy="no-referrer" /></div></div>
     </div>
 
     <div id="textSlideLayer">
@@ -382,7 +383,6 @@
       </div>
     </div>
 
-    <div id="footerGradient"></div>
     <footer id="footerText">photographed by @LIEXIANDE</footer>
   </div>
 
@@ -451,6 +451,7 @@
       applyAspectRatio(res.event.aspectRatio || "16:9");
       document.getElementById("footerText").textContent = `photographed by @LIEXIANDE for ${res.event.coupleName}`;
       slideDurationMs = Math.max(2000, (Number(res.event.slideDuration) || 5) * 1000);
+      document.documentElement.style.setProperty("--slide-zoom-dur", ((slideDurationMs + 1400) / 1000).toFixed(2) + "s");
       captionAnim = res.event.captionAnim || "fade";
 
       const incoming = res.photos || [];
@@ -545,8 +546,14 @@
       document.getElementById("textSlideLayer").classList.remove("active");
 
       imgEl.src = preload.src;
-      nxtLayer.classList.add("active");
+      // Reset Ken Burns zoom cleanly on incoming layer
+      nxtLayer.classList.remove("zooming");
+      void nxtLayer.offsetWidth;
+      nxtLayer.classList.add("active", "zooming");
       curLayer.classList.remove("active");
+      setTimeout(() => {
+        if (!curLayer.classList.contains("active")) curLayer.classList.remove("zooming");
+      }, 1500);
       activeLayer = nextLayerId;
 
       const capWrap = document.getElementById("captionOverlay");
