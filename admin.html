@@ -20,7 +20,7 @@
     body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
     .hidden { display: none !important; }
 
-    /* Logo Crop Helper (Invert untuk latar terang) */
+    /* Logo Crop Helper */
     .logo-light {
       overflow: hidden;
       display: inline-flex;
@@ -42,12 +42,16 @@
     .login-card { background: var(--surface); border: 1px solid var(--border); padding: 36px 32px; width: 100%; max-width: 380px; border-radius: 12px; text-align: center; }
     .login-logo { width: 200px; height: 90px; margin: 0 auto 8px; }
     .login-card p { font-size: 12px; color: var(--muted); margin-bottom: 24px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .login-field { text-align: left; margin-bottom: 12px; }
 
-    /* Layout */
-    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 28px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
+    /* Header */
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; flex-wrap: wrap; gap: 12px; }
     .header-brand { display: flex; align-items: center; gap: 12px; }
     .header-logo { width: 120px; height: 48px; }
     .header-brand span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); border-left: 1px solid var(--border); padding-left: 12px; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-pill { font-size: 12px; color: var(--muted); background: #f3f1ed; padding: 6px 12px; border-radius: 99px; }
+    .user-pill b { color: var(--text); }
 
     .layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 69px); }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
@@ -68,6 +72,7 @@
     .btn-primary:hover { opacity: 0.88; }
     .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
     .btn-outline:hover { background: #f2f0ec; }
+    .btn-outline.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-danger { background: #fff; border-color: #f0d0d0; color: var(--danger); }
     .btn-danger:hover { background: #fdf2f2; }
     .btn-sm { padding: 6px 12px; font-size: 12px; }
@@ -84,7 +89,8 @@
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
     .card-title { font-size: 16px; font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
 
     /* Theme Cards */
     .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
@@ -109,6 +115,15 @@
     .photo-actions { display: flex; gap: 6px; margin-top: auto; }
     .photo-actions button { flex: 1; }
 
+    /* User Management Table */
+    .users-wrap { max-width: 960px; margin: 28px auto; padding: 0 20px; }
+    .user-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .user-table th, .user-table td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    .user-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    .role-badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+    .role-superadmin { background: #1c1b1a; color: #fff; }
+    .role-admin { background: #edeae4; color: #3a3733; }
+
     /* Export Progress */
     .progress-bar { width: 100%; height: 8px; background: #eae7e1; border-radius: 99px; overflow: hidden; margin-top: 12px; }
     .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
@@ -124,8 +139,15 @@
         <img src="back logo.png" alt="L.X.D Weddings" />
       </div>
       <p>Live Slideshow Admin</p>
-      <input type="password" id="pinInput" placeholder="Masukkan PIN Admin" style="margin-bottom: 12px; text-align:center;" onkeydown="if(event.key==='Enter') login()" />
-      <button class="btn btn-primary" style="width:100%" onclick="login()">Masuk</button>
+      <div class="login-field">
+        <label>Username</label>
+        <input type="text" id="loginUser" placeholder="admin" autocomplete="username" onkeydown="if(event.key==='Enter') document.getElementById('loginPin').focus()" />
+      </div>
+      <div class="login-field" style="margin-bottom:18px;">
+        <label>PIN / Password</label>
+        <input type="password" id="loginPin" placeholder="Masukkan PIN" autocomplete="current-password" onkeydown="if(event.key==='Enter') login()" />
+      </div>
+      <button class="btn btn-primary" id="btnLogin" style="width:100%" onclick="login()">Masuk</button>
       <p id="loginErr" style="color:var(--danger); margin-top:12px; font-size:12px; text-transform:none; letter-spacing:0;"></p>
     </div>
   </div>
@@ -139,10 +161,16 @@
         </div>
         <span>Live Slideshow Admin</span>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
+      <div class="header-right">
+        <span class="user-pill" id="userBadge"></span>
+        <button class="btn btn-outline btn-sm active" id="navEvents" onclick="switchView('events')">Event</button>
+        <button class="btn btn-outline btn-sm hidden" id="navUsers" onclick="switchView('users')">Kelola User</button>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
+      </div>
     </header>
 
-    <div class="layout">
+    <!-- VIEW 1: KELOLA EVENT -->
+    <div id="eventsView" class="layout">
       <aside>
         <button class="btn btn-primary" style="width:100%; margin-bottom:16px;" onclick="openNewEventForm()">+ Buat Event Baru</button>
         <div id="eventList"></div>
@@ -259,50 +287,237 @@
         </div>
       </main>
     </div>
+
+    <!-- VIEW 2: KELOLA USER ADMIN (KHUSUS SUPERADMIN) -->
+    <div id="usersView" class="users-wrap hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="userFormTitle">Tambah User Admin Baru</div>
+          <button class="btn btn-outline btn-sm hidden" id="btnCancelEditUser" onclick="resetUserForm()">Batal Edit</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div>
+            <label>Username</label>
+            <input type="text" id="uUsername" placeholder="Contoh: andri / admin2" />
+          </div>
+          <div>
+            <label id="uPinLabel">PIN / Password (min. 4 karakter)</label>
+            <input type="password" id="uPin" placeholder="Masukkan PIN / Password" />
+          </div>
+          <div>
+            <label>Role Akses</label>
+            <select id="uRole">
+              <option value="admin">Admin (Kelola Event &amp; Moderasi)</option>
+              <option value="superadmin">Superadmin (Full + Kelola User)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveUser()">Simpan User</button>
+        <span id="userSaveMsg" style="font-size:12px; color:var(--muted); margin-left:12px;"></span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Daftar User Akses Admin</div>
+          <button class="btn btn-outline btn-sm" onclick="loadUsers()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Dibuat</th>
+                <th style="text-align:right;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxkC2g7t-b_sPpx68xIJUA3viOGgR-i63OeB9xeBKyCO4FcAuArFnO7EsU1CJFyageg/exec";
 
-  let adminPin = sessionStorage.getItem("lxd_admin_pin") || "";
+  let auth = JSON.parse(sessionStorage.getItem("lxd_admin_auth") || "null");
   let events = [];
+  let users = [];
   let currentEventId = null;
   let currentPhotos = [];
   let selectedTheme = "clean-white";
+  let editingUserId = null;
 
   async function api(payload) {
+    const body = {
+      ...payload,
+      authUser: auth ? auth.username : "",
+      authPin: auth ? auth.pin : ""
+    };
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...payload, pin: adminPin })
+      body: JSON.stringify(body)
     });
     return await res.json();
   }
 
   async function login() {
-    const pin = document.getElementById("pinInput").value.trim();
-    if (!pin) return;
-    adminPin = pin;
-    const res = await api({ action: "verifyPin" });
-    if (res.ok) {
-      sessionStorage.setItem("lxd_admin_pin", pin);
-      showApp();
-    } else {
-      document.getElementById("loginErr").textContent = "PIN salah.";
+    const username = document.getElementById("loginUser").value.trim();
+    const pin = document.getElementById("loginPin").value.trim();
+    const errEl = document.getElementById("loginErr");
+    const btn = document.getElementById("btnLogin");
+    if (!username || !pin) {
+      errEl.textContent = "Username dan PIN wajib diisi.";
+      return;
+    }
+    errEl.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Memeriksa...";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "login", authUser: username, authPin: pin })
+      }).then(r => r.json());
+
+      if (res.ok) {
+        auth = { userId: res.user.userId, username: res.user.username, role: res.user.role, pin };
+        sessionStorage.setItem("lxd_admin_auth", JSON.stringify(auth));
+        showApp();
+      } else {
+        errEl.textContent = res.error || "Login gagal.";
+      }
+    } catch (e) {
+      errEl.textContent = "Gagal terhubung ke server.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Masuk";
     }
   }
 
   function logout() {
-    sessionStorage.removeItem("lxd_admin_pin");
+    sessionStorage.removeItem("lxd_admin_auth");
     location.reload();
   }
 
   function showApp() {
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("userBadge").innerHTML = `<b>${escapeHtml(auth.username)}</b> • ${auth.role}`;
+    document.getElementById("navUsers").classList.toggle("hidden", auth.role !== "superadmin");
+    switchView("events");
     loadEvents();
   }
 
+  function switchView(view) {
+    document.getElementById("eventsView").classList.toggle("hidden", view !== "events");
+    document.getElementById("usersView").classList.toggle("hidden", view !== "users");
+    document.getElementById("navEvents").classList.toggle("active", view === "events");
+    document.getElementById("navUsers").classList.toggle("active", view === "users");
+    if (view === "users") loadUsers();
+  }
+
+  // ==========================================
+  // MANAJEMEN USER ADMIN
+  // ==========================================
+  async function loadUsers() {
+    const tbody = document.getElementById("userTableBody");
+    tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Memuat daftar user...</td></tr>`;
+    const res = await api({ action: "getUsers" });
+    if (!res.ok) {
+      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);">${escapeHtml(res.error)}</td></tr>`;
+      return;
+    }
+    users = res.users || [];
+    tbody.innerHTML = users.map(u => {
+      const isSelf = u.userId === auth.userId;
+      const dateStr = u.createdAt ? new Date(u.createdAt).toLocaleDateString("id-ID") : "-";
+      return `
+        <tr>
+          <td><b>${escapeHtml(u.username)}</b> ${isSelf ? '<small style="color:var(--muted);">(Anda)</small>' : ''}</td>
+          <td><span class="role-badge role-${u.role}">${u.role}</span></td>
+          <td style="color:var(--muted); font-size:12px;">${dateStr}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" onclick="editUser('${u.userId}')">Edit</button>
+            ${!isSelf ? `<button class="btn btn-danger btn-sm" style="margin-left:6px;" onclick="deleteUser('${u.userId}', '${escapeHtml(u.username)}')">Hapus</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function editUser(userId) {
+    const u = users.find(x => x.userId === userId);
+    if (!u) return;
+    editingUserId = userId;
+    document.getElementById("userFormTitle").textContent = "Edit User: " + u.username;
+    document.getElementById("uUsername").value = u.username;
+    document.getElementById("uPin").value = "";
+    document.getElementById("uPinLabel").textContent = "PIN / Password Baru (Kosongkan jika tidak diubah)";
+    document.getElementById("uRole").value = u.role;
+    document.getElementById("btnCancelEditUser").classList.remove("hidden");
+    document.getElementById("uUsername").focus();
+  }
+
+  function resetUserForm() {
+    editingUserId = null;
+    document.getElementById("userFormTitle").textContent = "Tambah User Admin Baru";
+    document.getElementById("uUsername").value = "";
+    document.getElementById("uPin").value = "";
+    document.getElementById("uPinLabel").textContent = "PIN / Password (min. 4 karakter)";
+    document.getElementById("uRole").value = "admin";
+    document.getElementById("btnCancelEditUser").classList.add("hidden");
+  }
+
+  async function saveUser() {
+    const msg = document.getElementById("userSaveMsg");
+    msg.textContent = "Menyimpan...";
+    const newUsername = document.getElementById("uUsername").value.trim();
+    const newPin = document.getElementById("uPin").value.trim();
+    const newRole = document.getElementById("uRole").value;
+
+    const res = await api({
+      action: "saveUser",
+      targetUserId: editingUserId,
+      newUsername,
+      newPin,
+      newRole
+    });
+
+    if (res.ok) {
+      // Jika mengedit akun sendiri, perbarui sessionStorage agar tidak ter-logout
+      if (editingUserId && editingUserId === auth.userId) {
+        auth.username = newUsername;
+        auth.role = newRole;
+        if (newPin) auth.pin = newPin;
+        sessionStorage.setItem("lxd_admin_auth", JSON.stringify(auth));
+        document.getElementById("userBadge").innerHTML = `<b>${escapeHtml(auth.username)}</b> • ${auth.role}`;
+      }
+      msg.textContent = "User berhasil disimpan!";
+      resetUserForm();
+      loadUsers();
+      setTimeout(() => msg.textContent = "", 2500);
+    } else {
+      msg.textContent = "Gagal: " + res.error;
+    }
+  }
+
+  async function deleteUser(userId, username) {
+    if (!confirm(`Hapus akses admin untuk user "${username}"?`)) return;
+    const res = await api({ action: "deleteUser", targetUserId: userId });
+    if (res.ok) {
+      loadUsers();
+    } else {
+      alert("Gagal menghapus: " + res.error);
+    }
+  }
+
+  // ==========================================
+  // MANAJEMEN EVENT & FOTO
+  // ==========================================
   async function loadEvents() {
     const res = await api({ action: "getEvents" });
     if (!res.ok) return;
@@ -643,8 +858,19 @@
     ctx.drawImage(img, x, y, drawW, drawH);
   }
 
-  if (adminPin) {
-    api({ action: "verifyPin" }).then(r => { if (r.ok) showApp(); });
+  // Auto-login jika sesi masih aktif
+  if (auth && auth.username && auth.pin) {
+    api({ action: "login" }).then(r => {
+      if (r.ok) {
+        auth.userId = r.user.userId;
+        auth.role = r.user.role;
+        sessionStorage.setItem("lxd_admin_auth", JSON.stringify(auth));
+        showApp();
+      } else {
+        sessionStorage.removeItem("lxd_admin_auth");
+        auth = null;
+      }
+    });
   }
 </script>
 </body>
