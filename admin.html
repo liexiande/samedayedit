@@ -106,7 +106,20 @@
 
     /* Photos Grid */
     .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
-    .photo-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .photo-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; transition: transform 0.15s, box-shadow 0.15s; }
+    .photo-card.dragging-card { opacity: 0.45; transform: scale(0.98); }
+    .photo-card.drag-over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+    .order-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #f5f3ef; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+    .order-num { font-weight: 700; color: var(--text); letter-spacing: 0.04em; }
+    .order-btns { display: flex; gap: 4px; }
+    .order-btns button { background: #fff; border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; color: var(--text); }
+    .order-btns button:hover { background: #eae7e1; }
+    .order-btns button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .text-slide-thumb { aspect-ratio: 4/3; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+    .text-slide-thumb .ts-main { font-family: "Times New Roman", Times, Georgia, serif; font-size: 16px; line-height: 1.3; max-height: 4.2em; overflow: hidden; }
+    .text-slide-thumb .ts-sub { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.65; margin-top: 6px; }
+    textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); font-family: inherit; font-size: 14px; outline: none; resize: vertical; }
+    textarea:focus { border-color: var(--accent); }
     .photo-card.is-hidden { opacity: 0.55; }
     .photo-thumb { aspect-ratio: 4/3; background: #eee; position: relative; overflow: hidden; }
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -245,9 +258,26 @@
                 <input type="text" id="evFolder" placeholder="Kosongkan untuk auto-create folder klien" />
                 <div class="hint" id="folderHint">Folder baru akan otomatis dibuat sesuai nama klien di Google Drive utama.</div>
               </div>
-              <div>
-                <label>Durasi Per Slide (Detik)</label>
-                <input type="number" id="evDuration" value="5" min="2" max="20" />
+              <div class="grid-3" style="gap:10px;">
+                <div>
+                  <label>Durasi Slide (Detik)</label>
+                  <input type="number" id="evDuration" value="5" min="2" max="20" />
+                </div>
+                <div>
+                  <label>Animasi Teks</label>
+                  <select id="evCaptionAnim">
+                    <option value="fade">Fade Halus</option>
+                    <option value="typewriter">Typewriting</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Rasio Layar</label>
+                  <select id="evAspectRatio">
+                    <option value="16:9">16:9 (Widescreen)</option>
+                    <option value="4:3">4:3 (Proyektor)</option>
+                    <option value="auto">Auto (Penuh Layar)</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -306,10 +336,18 @@
           <div class="card hidden" id="exportCard">
             <div class="card-header">
               <div class="card-title">Export Video Slideshow (.MP4)</div>
-              <button class="btn btn-primary btn-sm" id="btnExport" onclick="exportSlideshowMP4()">Generate &amp; Download slideshow.mp4</button>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="exportRatio" style="width:auto; padding:7px 12px; font-size:12px;">
+                  <option value="16:9">16:9 — Landscape (1920×1080)</option>
+                  <option value="1:1">1:1 — Square / Feed IG (1080×1080)</option>
+                  <option value="9:16">9:16 — IG Story / Reels (1080×1920)</option>
+                  <option value="4:3">4:3 — Proyektor Klasik (1440×1080)</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="btnExport" onclick="exportSlideshowMP4()">Generate &amp; Download .MP4</button>
+              </div>
             </div>
             <p style="font-size:13px; color:var(--muted);">
-              Menggabungkan seluruh foto yang berstatus <b>Tampil</b> ke dalam video 1080p sesuai tema aktif, lengkap dengan caption &amp; footer <i>photographed by @LIEXIANDE</i>.
+              Menggabungkan seluruh slide (foto &amp; slide teks) berstatus <b>Tampil</b> sesuai urutan aktif, tema, animasi teks, dan rasio video pilihan Anda.
             </p>
             <div id="exportProgressWrap" class="hidden">
               <div class="progress-bar"><div class="progress-fill" id="exportBar"></div></div>
@@ -317,11 +355,17 @@
             </div>
           </div>
 
-          <!-- Moderasi Foto -->
+          <!-- Moderasi Foto & Urutan Slide -->
           <div class="card hidden" id="photosCard">
             <div class="card-header">
-              <div class="card-title">Moderasi Foto (<span id="photoCount">0</span>)</div>
-              <button class="btn btn-outline btn-sm" onclick="loadEventPhotos(currentEventId)">Refresh Foto</button>
+              <div>
+                <div class="card-title">Moderasi &amp; Urutan Slide (<span id="photoCount">0</span>)</div>
+                <div class="hint" id="orderStatus">Drag &amp; drop kartu atau pakai tombol ← / → untuk mengatur urutan tampil.</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="openTextSlideModal()">+ Tambah Slide Teks</button>
+                <button class="btn btn-outline btn-sm" onclick="loadEventPhotos(currentEventId)">Refresh</button>
+              </div>
             </div>
             <div class="photo-grid" id="photoGrid"></div>
           </div>
@@ -445,6 +489,38 @@
         </div>
         <p id="edStatus" style="text-align:center; font-size:12px; color:#b5b2ab; margin-top:10px;"></p>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH SLIDE TEKS (PAGE KOSONG ISI TULISAN) -->
+  <div id="textSlideModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="background:#ffffff; color:#1c1b1a; border-color:#e7e4df; max-width:460px;">
+      <div class="modal-header">
+        <h3>Tambah Slide Teks (Page Kosong)</h3>
+        <button class="modal-close" style="color:#76726d;" onclick="closeTextSlideModal()">&times;</button>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label>Teks Utama (Font Times New Roman)</label>
+        <textarea id="tsMainInput" rows="3" maxlength="220" placeholder="Contoh: The Wedding of Hanhan & Imelda&#10;atau quote pilihan..."></textarea>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label>Sub-teks / Tanggal (Opsional)</label>
+        <input type="text" id="tsSubInput" maxlength="140" placeholder="Contoh: Bandung, 27 Desember 2026" />
+      </div>
+      <div style="margin-bottom:18px;">
+        <label>Sisipkan di Urutan ke-</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="number" id="tsInsertAt" min="1" value="1" style="width:90px;" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('tsInsertAt').value = 1">Awal (#1)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('tsInsertAt').value = currentPhotos.length + 1">Akhir (#<span id="tsLastNum">1</span>)</button>
+        </div>
+        <div class="hint">Anda juga tetap bisa menggeser urutannya kapan saja setelah ditambahkan.</div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeTextSlideModal()">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddTextSlide" onclick="submitTextSlide()">Tambahkan ke Slideshow</button>
+      </div>
+      <p id="tsStatus" style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;"></p>
     </div>
   </div>
 
@@ -658,6 +734,8 @@
     document.getElementById("evFolder").value = "";
     document.getElementById("folderHint").textContent = "Kosongkan saja — folder baru akan otomatis dibuat sesuai nama klien di Drive utama.";
     document.getElementById("evDuration").value = 5;
+    document.getElementById("evCaptionAnim").value = "fade";
+    document.getElementById("evAspectRatio").value = "16:9";
     selectTheme("clean-white");
     document.getElementById("btnDeleteEvent").classList.add("hidden");
     document.getElementById("linksCard").classList.add("hidden");
@@ -678,6 +756,8 @@
     document.getElementById("evFolder").value = ev.folderId;
     document.getElementById("folderHint").textContent = "Folder aktif sudah terhubung. Ubah nama klien di atas akan otomatis me-rename folder ini.";
     document.getElementById("evDuration").value = ev.slideDuration;
+    document.getElementById("evCaptionAnim").value = ev.captionAnim || "fade";
+    document.getElementById("evAspectRatio").value = ev.aspectRatio || "16:9";
     selectTheme(ev.theme);
 
     const base = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
@@ -698,6 +778,7 @@
     document.querySelectorAll(".theme-opt").forEach(el => {
       el.classList.toggle("selected", el.dataset.theme === theme);
     });
+    if (currentPhotos.length) renderPhotoGrid();
   }
 
   async function saveEvent() {
@@ -710,7 +791,9 @@
       eventDate: document.getElementById("evDate").value,
       folderInput: document.getElementById("evFolder").value,
       theme: selectedTheme,
-      slideDuration: Number(document.getElementById("evDuration").value) || 5
+      slideDuration: Number(document.getElementById("evDuration").value) || 5,
+      captionAnim: document.getElementById("evCaptionAnim").value,
+      aspectRatio: document.getElementById("evAspectRatio").value
     });
     if (res.ok) {
       msg.textContent = "Tersimpan!";
@@ -733,53 +816,197 @@
     }
   }
 
+  let draggedSlideId = null;
+
   async function loadEventPhotos(eventId) {
     const grid = document.getElementById("photoGrid");
-    grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Memuat foto...</p>`;
+    grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Memuat daftar slide...</p>`;
     const res = await api({ action: "getEventData", eventId, includeHidden: true });
     if (!res.ok) return;
     currentPhotos = res.photos || [];
+    renderPhotoGrid();
+  }
+
+  function renderPhotoGrid() {
+    const grid = document.getElementById("photoGrid");
     document.getElementById("photoCount").textContent = currentPhotos.length;
 
     if (!currentPhotos.length) {
-      grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Belum ada foto yang di-upload tim.</p>`;
+      grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Belum ada foto atau slide teks.</p>`;
       return;
     }
 
-    grid.innerHTML = currentPhotos.slice().reverse().map(p => `
-      <div class="photo-card ${p.visible ? '' : 'is-hidden'}">
-        <div class="photo-thumb">
-          <img src="https://lh3.googleusercontent.com/d/${p.fileId}=w600" referrerpolicy="no-referrer" loading="lazy" />
-          <span class="photo-badge">${escapeHtml(p.uploader)}</span>
-        </div>
-        <div class="photo-body">
-          <div style="display:flex; gap:4px; align-items:center;">
-            <input type="text" id="cap_${p.photoId}" value="${escapeHtml(p.caption)}" placeholder="Tanpa teks..." maxlength="80"
-              onchange="updateCaption('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px; flex:1;" />
-            <button class="btn btn-outline btn-sm" title="Kosongkan teks" onclick="clearAdminCaption('${p.photoId}')" style="padding:5px 8px; font-size:11px;">✕</button>
+    const pal = THEME_PALETTES[selectedTheme] || THEME_PALETTES["clean-white"];
+
+    grid.innerHTML = currentPhotos.map((p, idx) => {
+      const isText = p.slideType === "text" || !p.fileId;
+      const thumbHtml = isText
+        ? `<div class="text-slide-thumb" style="background:${pal.bg}; color:${pal.text};">
+             <span class="photo-badge">TEXT SLIDE</span>
+             <div class="ts-main">${escapeHtml(p.caption || "(Teks kosong)")}</div>
+             ${p.subtitle ? `<div class="ts-sub">${escapeHtml(p.subtitle)}</div>` : ''}
+           </div>`
+        : `<div class="photo-thumb">
+             <img src="https://lh3.googleusercontent.com/d/${p.fileId}=w600" referrerpolicy="no-referrer" loading="lazy" />
+             <span class="photo-badge">${escapeHtml(p.uploader)}</span>
+           </div>`;
+
+      const bodyControls = isText
+        ? `<input type="text" id="cap_${p.photoId}" value="${escapeHtml(p.caption)}" placeholder="Teks utama..." maxlength="220"
+             onchange="updateCaption('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px;" />
+           <input type="text" value="${escapeHtml(p.subtitle || '')}" placeholder="Sub-teks (opsional)..." maxlength="140"
+             onchange="updateSubtitle('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px;" />`
+        : `<div style="display:flex; gap:4px; align-items:center;">
+             <input type="text" id="cap_${p.photoId}" value="${escapeHtml(p.caption)}" placeholder="Tanpa teks..." maxlength="80"
+               onchange="updateCaption('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px; flex:1;" />
+             <button class="btn btn-outline btn-sm" title="Kosongkan teks" onclick="clearAdminCaption('${p.photoId}')" style="padding:5px 8px; font-size:11px;">✕</button>
+           </div>
+           <select onchange="updateCaptionPos('${p.photoId}', this.value)" style="font-size:12px; padding:5px 8px;">
+             <option value="bottom-center" ${(p.captionPos||'bottom-center')==='bottom-center'?'selected':''}>Posisi: Bawah Tengah</option>
+             <option value="bottom-left" ${p.captionPos==='bottom-left'?'selected':''}>Posisi: Bawah Kiri</option>
+             <option value="bottom-right" ${p.captionPos==='bottom-right'?'selected':''}>Posisi: Bawah Kanan</option>
+             <option value="middle-left" ${p.captionPos==='middle-left'?'selected':''}>Posisi: Tengah Kiri</option>
+             <option value="center" ${p.captionPos==='center'?'selected':''}>Posisi: Center</option>
+             <option value="middle-right" ${p.captionPos==='middle-right'?'selected':''}>Posisi: Tengah Kanan</option>
+             <option value="top-left" ${p.captionPos==='top-left'?'selected':''}>Posisi: Atas Kiri</option>
+             <option value="top-center" ${p.captionPos==='top-center'?'selected':''}>Posisi: Atas Tengah</option>
+             <option value="top-right" ${p.captionPos==='top-right'?'selected':''}>Posisi: Atas Kanan</option>
+             <option value="none" ${p.captionPos==='none'?'selected':''}>Kosongkan / Tanpa Teks</option>
+           </select>`;
+
+      return `
+        <div class="photo-card ${p.visible ? '' : 'is-hidden'}" draggable="true" data-id="${p.photoId}"
+          ondragstart="onCardDragStart(event, '${p.photoId}')"
+          ondragover="onCardDragOver(event)"
+          ondragleave="onCardDragLeave(event)"
+          ondrop="onCardDrop(event, '${p.photoId}')"
+          ondragend="onCardDragEnd(event)">
+          <div class="order-bar">
+            <span class="order-num">#${idx + 1}</span>
+            <div class="order-btns">
+              <button type="button" title="Geser ke kiri / lebih awal" ${idx === 0 ? 'disabled' : ''} onclick="moveSlide(${idx}, -1)">←</button>
+              <button type="button" title="Geser ke kanan / lebih akhir" ${idx === currentPhotos.length - 1 ? 'disabled' : ''} onclick="moveSlide(${idx}, 1)">→</button>
+            </div>
           </div>
-          <select onchange="updateCaptionPos('${p.photoId}', this.value)" style="font-size:12px; padding:5px 8px;">
-            <option value="bottom-center" ${(p.captionPos||'bottom-center')==='bottom-center'?'selected':''}>Posisi: Bawah Tengah</option>
-            <option value="bottom-left" ${p.captionPos==='bottom-left'?'selected':''}>Posisi: Bawah Kiri</option>
-            <option value="bottom-right" ${p.captionPos==='bottom-right'?'selected':''}>Posisi: Bawah Kanan</option>
-            <option value="middle-left" ${p.captionPos==='middle-left'?'selected':''}>Posisi: Tengah Kiri</option>
-            <option value="center" ${p.captionPos==='center'?'selected':''}>Posisi: Center</option>
-            <option value="middle-right" ${p.captionPos==='middle-right'?'selected':''}>Posisi: Tengah Kanan</option>
-            <option value="top-left" ${p.captionPos==='top-left'?'selected':''}>Posisi: Atas Kiri</option>
-            <option value="top-center" ${p.captionPos==='top-center'?'selected':''}>Posisi: Atas Tengah</option>
-            <option value="top-right" ${p.captionPos==='top-right'?'selected':''}>Posisi: Atas Kanan</option>
-            <option value="none" ${p.captionPos==='none'?'selected':''}>Kosongkan / Tanpa Teks</option>
-          </select>
-          <div class="photo-actions">
-            <button class="btn btn-outline btn-sm" onclick="openPhotoEditor('${p.photoId}', '${p.fileId}')">Edit Foto</button>
-            <button class="btn btn-outline btn-sm" onclick="toggleVisible('${p.photoId}', ${!p.visible})">
-              ${p.visible ? 'Sembunyikan' : 'Tampilkan'}
-            </button>
-            <button class="btn btn-danger btn-sm" onclick="deletePhoto('${p.photoId}')">Hapus</button>
+          ${thumbHtml}
+          <div class="photo-body">
+            ${bodyControls}
+            <div class="photo-actions">
+              ${!isText ? `<button class="btn btn-outline btn-sm" onclick="openPhotoEditor('${p.photoId}', '${p.fileId}')">Edit Foto</button>` : ''}
+              <button class="btn btn-outline btn-sm" onclick="toggleVisible('${p.photoId}', ${!p.visible})">
+                ${p.visible ? 'Sembunyikan' : 'Tampilkan'}
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="deletePhoto('${p.photoId}')">Hapus</button>
+            </div>
           </div>
         </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
+  }
+
+  function onCardDragStart(e, id) {
+    draggedSlideId = id;
+    e.currentTarget.classList.add("dragging-card");
+    e.dataTransfer.effectAllowed = "move";
+  }
+  function onCardDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add("drag-over");
+  }
+  function onCardDragLeave(e) {
+    e.currentTarget.classList.remove("drag-over");
+  }
+  function onCardDragEnd(e) {
+    e.currentTarget.classList.remove("dragging-card");
+    document.querySelectorAll(".photo-card.drag-over").forEach(el => el.classList.remove("drag-over"));
+    draggedSlideId = null;
+  }
+  function onCardDrop(e, targetId) {
+    e.preventDefault();
+    e.currentTarget.classList.remove("drag-over");
+    if (!draggedSlideId || draggedSlideId === targetId) return;
+    const fromIdx = currentPhotos.findIndex(p => p.photoId === draggedSlideId);
+    const toIdx = currentPhotos.findIndex(p => p.photoId === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const [moved] = currentPhotos.splice(fromIdx, 1);
+    currentPhotos.splice(toIdx, 0, moved);
+    renderPhotoGrid();
+    persistSlideOrder();
+  }
+
+  function moveSlide(idx, delta) {
+    const newIdx = idx + delta;
+    if (newIdx < 0 || newIdx >= currentPhotos.length) return;
+    const [moved] = currentPhotos.splice(idx, 1);
+    currentPhotos.splice(newIdx, 0, moved);
+    renderPhotoGrid();
+    persistSlideOrder();
+  }
+
+  let reorderDebounce = null;
+  function persistSlideOrder() {
+    const st = document.getElementById("orderStatus");
+    if (st) st.textContent = "Menyimpan urutan baru...";
+    clearTimeout(reorderDebounce);
+    reorderDebounce = setTimeout(async () => {
+      const orderedIds = currentPhotos.map(p => p.photoId);
+      const res = await api({ action: "reorderPhotos", eventId: currentEventId, orderedIds });
+      if (st) {
+        st.textContent = res.ok
+          ? "Urutan tersimpan! Layar fullscreen akan otomatis menyesuaikan."
+          : "Gagal menyimpan urutan: " + (res.error || "");
+      }
+    }, 350);
+  }
+
+  function openTextSlideModal() {
+    document.getElementById("tsMainInput").value = "";
+    document.getElementById("tsSubInput").value = "";
+    document.getElementById("tsInsertAt").value = 1;
+    document.getElementById("tsLastNum").textContent = currentPhotos.length + 1;
+    document.getElementById("tsStatus").textContent = "";
+    document.getElementById("textSlideModal").classList.remove("hidden");
+    document.getElementById("tsMainInput").focus();
+  }
+
+  function closeTextSlideModal() {
+    document.getElementById("textSlideModal").classList.add("hidden");
+  }
+
+  async function submitTextSlide() {
+    const mainText = document.getElementById("tsMainInput").value.trim();
+    const subtitle = document.getElementById("tsSubInput").value.trim();
+    const insertAt = parseInt(document.getElementById("tsInsertAt").value, 10) || (currentPhotos.length + 1);
+    const status = document.getElementById("tsStatus");
+    const btn = document.getElementById("btnAddTextSlide");
+
+    if (!mainText) {
+      status.textContent = "Teks utama wajib diisi.";
+      return;
+    }
+    btn.disabled = true;
+    status.textContent = "Menambahkan slide teks...";
+    const res = await api({
+      action: "addTextSlide",
+      eventId: currentEventId,
+      caption: mainText,
+      subtitle: subtitle,
+      insertAt: insertAt
+    });
+    btn.disabled = false;
+    if (res.ok) {
+      closeTextSlideModal();
+      loadEventPhotos(currentEventId);
+    } else {
+      status.textContent = "Gagal: " + (res.error || "Error");
+    }
+  }
+
+  async function updateSubtitle(photoId, subtitle) {
+    const p = currentPhotos.find(x => x.photoId === photoId);
+    if (p) p.subtitle = subtitle;
+    await api({ action: "updatePhoto", photoId, subtitle });
+    renderPhotoGrid();
   }
 
   async function updateCaption(photoId, caption) {
@@ -1112,14 +1339,23 @@
     "red-burgundy": { bg: "#3d131b", rgb: "61,19,27",    text: "#f8f0e6", sub: "rgba(248,240,230,0.60)" }
   };
 
+  const EXPORT_SIZES = {
+    "16:9": { W: 1920, H: 1080, label: "16x9" },
+    "4:3":  { W: 1440, H: 1080, label: "4x3" },
+    "1:1":  { W: 1080, H: 1080, label: "1x1" },
+    "9:16": { W: 1080, H: 1920, label: "IGStory" }
+  };
+
   async function exportSlideshowMP4() {
-    const visiblePhotos = currentPhotos.filter(p => p.visible);
-    if (!visiblePhotos.length) return alert("Tidak ada foto berstatus tampil untuk di-export.");
+    const visibleSlides = currentPhotos.filter(p => p.visible);
+    if (!visibleSlides.length) return alert("Tidak ada slide berstatus tampil untuk di-export.");
     if (typeof VideoEncoder === "undefined") {
       return alert("Browser ini belum mendukung WebCodecs MP4. Gunakan Chrome / Edge / Safari terbaru di desktop.");
     }
 
     const ev = events.find(e => e.eventId === currentEventId);
+    const ratioKey = document.getElementById("exportRatio").value || "16:9";
+    const dims = EXPORT_SIZES[ratioKey] || EXPORT_SIZES["16:9"];
     const btn = document.getElementById("btnExport");
     const wrap = document.getElementById("exportProgressWrap");
     const bar = document.getElementById("exportBar");
@@ -1130,21 +1366,32 @@
 
     try {
       const loadedSlides = [];
-      for (let i = 0; i < visiblePhotos.length; i++) {
-        status.textContent = `Mengunduh foto ${i + 1} dari ${visiblePhotos.length}...`;
-        bar.style.width = `${Math.round(((i + 1) / visiblePhotos.length) * 40)}%`;
-        const res = await api({ action: "getImageBase64", fileId: visiblePhotos[i].fileId });
-        if (res.ok) {
-          const img = await loadImage(res.dataUrl);
+      for (let i = 0; i < visibleSlides.length; i++) {
+        const item = visibleSlides[i];
+        status.textContent = `Mempersiapkan slide ${i + 1} dari ${visibleSlides.length}...`;
+        bar.style.width = `${Math.round(((i + 1) / visibleSlides.length) * 40)}%`;
+
+        if (item.slideType === "text" || !item.fileId) {
           loadedSlides.push({
-            img,
-            caption: visiblePhotos[i].caption,
-            captionPos: visiblePhotos[i].captionPos || "bottom-center"
+            slideType: "text",
+            caption: item.caption || "",
+            subtitle: item.subtitle || ""
           });
+        } else {
+          const res = await api({ action: "getImageBase64", fileId: item.fileId });
+          if (res.ok) {
+            const img = await loadImage(res.dataUrl);
+            loadedSlides.push({
+              slideType: "photo",
+              img,
+              caption: item.caption || "",
+              captionPos: item.captionPos || "bottom-center"
+            });
+          }
         }
       }
 
-      const W = 1920, H = 1080, FPS = 24;
+      const W = dims.W, H = dims.H, FPS = 24;
       const slideSec = Math.max(2, Number(ev.slideDuration) || 4);
       const framesPerSlide = slideSec * FPS;
       const fadeFrames = Math.round(0.6 * FPS);
@@ -1154,6 +1401,7 @@
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext("2d");
       const pal = THEME_PALETTES[ev.theme] || THEME_PALETTES["clean-white"];
+      const animMode = ev.captionAnim || "fade";
 
       const muxer = new Mp4Muxer.Muxer({
         target: new Mp4Muxer.ArrayBufferTarget(),
@@ -1170,7 +1418,7 @@
         codec: "avc1.640028",
         width: W,
         height: H,
-        bitrate: 6_000_000,
+        bitrate: 6_500_000,
         framerate: FPS
       });
 
@@ -1186,25 +1434,56 @@
           const progress = f / framesPerSlide;
           const alpha = f < fadeFrames ? (f / fadeFrames) : 1;
 
-          if (prevSlide && f < fadeFrames) {
+          // Crossfade dari slide foto sebelumnya
+          if (prevSlide && prevSlide.slideType === "photo" && f < fadeFrames) {
             ctx.save();
             ctx.globalAlpha = 1 - alpha;
             drawSlidePhoto(ctx, prevSlide.img, W, H, 1.03);
             ctx.restore();
           }
 
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          drawSlidePhoto(ctx, slide.img, W, H, 1 + progress * 0.03);
-          ctx.restore();
+          if (slide.slideType === "text") {
+            let mainText = slide.caption.trim();
+            if (animMode === "typewriter" && mainText) {
+              const typeFrames = Math.max(12, Math.round(framesPerSlide * 0.45));
+              const typedLen = Math.min(mainText.length, Math.max(1, Math.floor((f / typeFrames) * mainText.length)));
+              mainText = mainText.slice(0, typedLen);
+            }
+            const tAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
+            drawTextSlideMP4(ctx, mainText, slide.subtitle.trim(), pal, W, H, Math.max(0, Math.min(1, tAlpha)));
+          } else {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawSlidePhoto(ctx, slide.img, W, H, 1 + progress * 0.03);
+            ctx.restore();
 
-          if (slide.caption && slide.caption.trim() && slide.captionPos !== "none") {
-            const capAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
-            drawCaptionBarMP4(ctx, slide.caption.trim(), slide.captionPos || "bottom-center", pal, W, H, Math.max(0, Math.min(1, capAlpha)));
+            // Seamless Footer Gradient
+            const fGradH = Math.round(H * 0.16);
+            const fGrad = ctx.createLinearGradient(0, H - fGradH, 0, H);
+            fGrad.addColorStop(0, `rgba(${pal.rgb}, 0)`);
+            fGrad.addColorStop(0.35, `rgba(${pal.rgb}, 0.25)`);
+            fGrad.addColorStop(0.72, `rgba(${pal.rgb}, 0.88)`);
+            fGrad.addColorStop(1, `rgba(${pal.rgb}, 1)`);
+            ctx.fillStyle = fGrad;
+            ctx.fillRect(0, H - fGradH, W, fGradH);
+
+            if (slide.caption && slide.caption.trim() && slide.captionPos !== "none") {
+              const fullText = slide.caption.trim();
+              const capAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
+              let displayText = fullText;
+              if (animMode === "typewriter") {
+                const typeFrames = Math.max(12, Math.round(framesPerSlide * 0.45));
+                const typedLen = Math.min(fullText.length, Math.max(1, Math.floor((f / typeFrames) * fullText.length)));
+                displayText = fullText.slice(0, typedLen);
+              }
+              drawCaptionBarMP4(ctx, displayText, slide.captionPos || "bottom-center", pal, W, H, Math.max(0, Math.min(1, capAlpha)), fullText);
+            }
           }
 
+          // Footer permanen
+          const footerSize = W <= 1080 ? 17 : 19;
           ctx.save();
-          ctx.font = '400 18px "Inter", sans-serif';
+          ctx.font = `400 ${footerSize}px "Inter", sans-serif`;
           ctx.fillStyle = pal.sub;
           ctx.textAlign = "center";
           ctx.fillText(`photographed by @LIEXIANDE for ${ev.coupleName}`, W / 2, H - 36);
@@ -1218,7 +1497,7 @@
           if (frameIndex % 12 === 0) {
             const pct = 40 + Math.round((frameIndex / totalFrames) * 58);
             bar.style.width = `${pct}%`;
-            status.textContent = `Merender video... ${pct}%`;
+            status.textContent = `Merender video ${ratioKey}... ${pct}%`;
             await new Promise(r => setTimeout(r, 0));
           }
         }
@@ -1232,12 +1511,12 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `slideshow-${ev.coupleName.replace(/[^a-zA-Z0-9]/g, "_")}.mp4`;
+      a.download = `slideshow-${ev.coupleName.replace(/[^a-zA-Z0-9]/g, "_")}-${dims.label}.mp4`;
       a.click();
       URL.revokeObjectURL(url);
 
       bar.style.width = "100%";
-      status.textContent = "Selesai! File slideshow.mp4 berhasil diunduh.";
+      status.textContent = `Selesai! Video ${ratioKey} berhasil diunduh.`;
     } catch (err) {
       status.textContent = "Gagal merender: " + err.message;
     } finally {
@@ -1254,32 +1533,87 @@
     });
   }
 
-  function drawCaptionBarMP4(ctx, text, pos, pal, W, H, alpha) {
+  function wrapLinesMP4(ctx, text, maxWidth) {
+    const paragraphs = String(text || "").split(/\r?\n/);
+    const lines = [];
+    paragraphs.forEach(p => {
+      const words = p.split(" ");
+      let line = "";
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + " " + words[i] : words[i];
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+    });
+    return lines;
+  }
+
+  function drawTextSlideMP4(ctx, mainText, subText, pal, W, H, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = '400 36px "Times New Roman", Times, Georgia, serif';
+    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const textW = ctx.measureText(text).width;
-    const padX = 76;
-    const barH = 74;
-    const barW = Math.min(W - 140, Math.max(320, textW + padX * 2));
+    const mainFontSize = W <= 1080 ? 52 : 64;
+    ctx.font = `400 ${mainFontSize}px "Times New Roman", Times, Georgia, serif`;
+    const maxTextW = W * 0.78;
+    const lines = wrapLinesMP4(ctx, mainText, maxTextW);
+    const lineH = Math.round(mainFontSize * 1.32);
+    const totalMainH = lines.length * lineH;
+
+    const hasSub = Boolean(subText);
+    const blockH = totalMainH + (hasSub ? 76 : 0);
+    let curY = (H - 54 - blockH) / 2 + lineH / 2;
+
+    ctx.fillStyle = pal.text;
+    lines.forEach(ln => {
+      ctx.fillText(ln, W / 2, curY);
+      curY += lineH;
+    });
+
+    if (hasSub) {
+      ctx.fillStyle = pal.sub;
+      ctx.fillRect(W / 2 - 32, curY - lineH / 2 + 22, 64, 1.5);
+      const subFontSize = W <= 1080 ? 20 : 22;
+      ctx.font = `300 ${subFontSize}px "Inter", sans-serif`;
+      ctx.fillText(subText.toUpperCase(), W / 2, curY - lineH / 2 + 56);
+    }
+    ctx.restore();
+  }
+
+  function drawCaptionBarMP4(ctx, text, pos, pal, W, H, alpha, measureStr) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const fontSize = W <= 1080 ? 30 : 36;
+    ctx.font = `400 ${fontSize}px "Times New Roman", Times, Georgia, serif`;
+    ctx.textBaseline = "middle";
+
+    const maxBarW = W - 96;
+    const textW = Math.min(maxBarW - 110, ctx.measureText(measureStr || text).width);
+    const padX = W <= 1080 ? 52 : 76;
+    const barH = W <= 1080 ? 64 : 74;
+    const barW = Math.min(maxBarW, Math.max(260, textW + padX * 2));
 
     let x = (W - barW) / 2;
     let textX = W / 2;
     let align = "center";
 
     if (pos.endsWith("left")) {
-      x = 68;
-      textX = x + 36;
+      x = 48;
+      textX = x + 28;
       align = "left";
     } else if (pos.endsWith("right")) {
-      x = W - 68 - barW;
-      textX = x + barW - 36;
+      x = W - 48 - barW;
+      textX = x + barW - 28;
       align = "right";
     }
 
-    let y = H - 84 - barH; // bottom default
+    let y = H - 84 - barH;
     if (pos.startsWith("top")) {
       y = 64;
     } else if (pos.startsWith("middle") || pos === "center") {
@@ -1308,12 +1642,12 @@
 
     ctx.fillStyle = pal.text;
     ctx.textAlign = align;
-    ctx.fillText(text, textX, y + barH / 2);
+    ctx.fillText(text, textX, y + barH / 2, barW - 56);
     ctx.restore();
   }
 
   function drawSlidePhoto(ctx, img, W, H, scaleFactor) {
-    const padTop = 44, padBottom = 84, padX = 64;
+    const padTop = 44, padBottom = 84, padX = W <= 1080 ? 32 : 64;
     const maxW = W - padX * 2;
     const maxH = H - padTop - padBottom;
     const ratio = Math.min(maxW / img.width, maxH / img.height);

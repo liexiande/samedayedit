@@ -11,6 +11,7 @@
       --text: #f3ede2;
       --footer: rgba(243, 237, 226, 0.58);
       --bar-rgb: 15, 15, 15;
+      --divider: rgba(243, 237, 226, 0.28);
       --caption-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
     }
 
@@ -20,6 +21,7 @@
       --text: #1c1b1a;
       --footer: rgba(28, 27, 26, 0.58);
       --bar-rgb: 249, 248, 246;
+      --divider: rgba(28, 27, 26, 0.22);
       --caption-shadow: 0 1px 12px rgba(249, 248, 246, 0.75);
     }
     body.theme-elegant-dark {
@@ -27,6 +29,7 @@
       --text: #f3ede2;
       --footer: rgba(243, 237, 226, 0.58);
       --bar-rgb: 15, 15, 15;
+      --divider: rgba(243, 237, 226, 0.28);
       --caption-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
     }
     body.theme-earthy-green {
@@ -34,6 +37,7 @@
       --text: #f2efe7;
       --footer: rgba(242, 239, 231, 0.60);
       --bar-rgb: 37, 48, 40;
+      --divider: rgba(242, 239, 231, 0.28);
       --caption-shadow: 0 2px 16px rgba(18, 26, 20, 0.65);
     }
     body.theme-red-burgundy {
@@ -41,6 +45,7 @@
       --text: #f8f0e6;
       --footer: rgba(248, 240, 230, 0.60);
       --bar-rgb: 61, 19, 27;
+      --divider: rgba(248, 240, 230, 0.28);
       --caption-shadow: 0 2px 16px rgba(30, 6, 10, 0.65);
     }
 
@@ -49,14 +54,35 @@
       width: 100vw; height: 100vh; overflow: hidden;
       background: var(--bg); color: var(--text);
       font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center;
       transition: background 0.8s ease, color 0.8s ease;
+    }
+
+    /* Viewport Frame sesuai Setting Rasio (16:9 / 4:3 / auto) */
+    #viewportFrame {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+      transition: background 0.8s ease;
+    }
+    #viewportFrame.ratio-16-9 {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+    }
+    #viewportFrame.ratio-4-3 {
+      width: min(100vw, calc(100vh * 4 / 3));
+      height: min(100vh, calc(100vw * 3 / 4));
+    }
+    #viewportFrame.ratio-auto {
+      width: 100vw;
+      height: 100vh;
     }
 
     /* Stage */
     #stage {
       position: relative;
       width: 100%;
-      height: calc(100vh - 54px);
+      height: calc(100% - 54px);
       padding: 28px 36px 8px;
       display: flex;
       align-items: center;
@@ -73,7 +99,7 @@
       transition: opacity 0.8s ease;
     }
     .wait-logo-box {
-      width: min(460px, 72vw);
+      width: min(460px, 72%);
       aspect-ratio: 16 / 9;
       overflow: hidden;
       display: flex;
@@ -121,14 +147,66 @@
     .slide-layer.active img { transform: scale(1.028); }
 
     /* ==========================================
+       TEXT SLIDE LAYER (PAGE KOSONG ISI TULISAN)
+       ========================================== */
+    #textSlideLayer {
+      position: absolute;
+      inset: 32px 64px 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      filter: blur(4px);
+      transition: opacity 1.0s ease, transform 1.0s ease, filter 1.0s ease;
+      pointer-events: none;
+      z-index: 6;
+    }
+    #textSlideLayer.active {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    #textSlideMain {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.8rem, 4.2vw, 3.8rem);
+      line-height: 1.3;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      max-width: 24ch;
+      white-space: pre-line;
+    }
+    #textSlideDivider {
+      width: 56px;
+      height: 1px;
+      background: var(--divider);
+      margin: 22px auto;
+      display: none;
+    }
+    #textSlideSub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      font-size: clamp(0.85rem, 1.35vw, 1.2rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--footer);
+      max-width: 48ch;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    /* ==========================================
        CAPTION OVERLAY (9 POSISI + BLOCK BAR GRADASI TRANSPARAN)
        ========================================== */
     #captionOverlay {
-      position: fixed;
+      position: absolute;
       top: 44px;
       bottom: 66px;
-      left: 48px;
-      right: 48px;
+      left: 44px;
+      right: 44px;
       display: flex;
       pointer-events: none;
       opacity: 0;
@@ -143,7 +221,6 @@
       filter: blur(0);
     }
 
-    /* Alignment classes */
     #captionOverlay.pos-top-left      { align-items: flex-start; justify-content: flex-start; }
     #captionOverlay.pos-top-center    { align-items: flex-start; justify-content: center; }
     #captionOverlay.pos-top-right     { align-items: flex-start; justify-content: flex-end; }
@@ -154,16 +231,14 @@
     #captionOverlay.pos-bottom-center { align-items: flex-end;   justify-content: center; }
     #captionOverlay.pos-bottom-right  { align-items: flex-end;   justify-content: flex-end; }
 
-    /* Block Bar Transparent Gradasi di Belakang Tulisan */
     #captionBar {
       padding: clamp(10px, 1.3vh, 16px) clamp(26px, 3.2vw, 48px);
-      max-width: min(82vw, 860px);
+      max-width: min(84%, 860px);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       transition: background 0.6s ease;
     }
 
-    /* Gradasi bar adaptif sesuai arah posisi */
     #captionOverlay.pos-top-center #captionBar,
     #captionOverlay.pos-center #captionBar,
     #captionOverlay.pos-bottom-center #captionBar {
@@ -219,9 +294,42 @@
       text-shadow: var(--caption-shadow);
     }
 
+    /* Gradasi Bawah Seamless ke Footer */
+    #footerGradient {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: clamp(120px, 20%, 190px);
+      background: linear-gradient(
+        to top,
+        rgba(var(--bar-rgb), 1) 0%,
+        rgba(var(--bar-rgb), 0.94) 28%,
+        rgba(var(--bar-rgb), 0.65) 56%,
+        rgba(var(--bar-rgb), 0.22) 82%,
+        rgba(var(--bar-rgb), 0) 100%
+      );
+      pointer-events: none;
+      z-index: 7;
+      transition: background 0.8s ease;
+    }
+
+    /* Typewriter Cursor */
+    .tw-cursor {
+      display: inline-block;
+      width: 1.5px;
+      height: 0.95em;
+      background: var(--text);
+      margin-left: 3px;
+      vertical-align: -0.1em;
+      animation: twBlink 0.75s step-end infinite;
+    }
+    @keyframes twBlink {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 0; }
+    }
+
     /* Footer Permanen */
     footer {
-      position: fixed;
+      position: absolute;
       bottom: 0; left: 0; right: 0;
       height: 54px;
       display: flex;
@@ -251,23 +359,32 @@
 
   <button id="fsBtn" onclick="toggleFS()">FULLSCREEN</button>
 
-  <div id="stage">
-    <div id="waiting">
-      <div class="wait-logo-box">
-        <img src="back logo.png" alt="L.X.D Weddings by LIEXIANDE" />
+  <div id="viewportFrame" class="ratio-16-9">
+    <div id="stage">
+      <div id="waiting">
+        <div class="wait-logo-box">
+          <img src="back logo.png" alt="L.X.D Weddings by LIEXIANDE" />
+        </div>
+      </div>
+      <div class="slide-layer" id="layerA"><img referrerpolicy="no-referrer" /></div>
+      <div class="slide-layer" id="layerB"><img referrerpolicy="no-referrer" /></div>
+    </div>
+
+    <div id="textSlideLayer">
+      <div id="textSlideMain"></div>
+      <div id="textSlideDivider"></div>
+      <div id="textSlideSub"></div>
+    </div>
+
+    <div id="captionOverlay" class="pos-bottom-center">
+      <div id="captionBar">
+        <div id="captionText"></div>
       </div>
     </div>
-    <div class="slide-layer" id="layerA"><img referrerpolicy="no-referrer" /></div>
-    <div class="slide-layer" id="layerB"><img referrerpolicy="no-referrer" /></div>
-  </div>
 
-  <div id="captionOverlay" class="pos-bottom-center">
-    <div id="captionBar">
-      <div id="captionText"></div>
-    </div>
+    <div id="footerGradient"></div>
+    <footer id="footerText">photographed by @LIEXIANDE</footer>
   </div>
-
-  <footer id="footerText">photographed by @LIEXIANDE</footer>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxb6Hmb-d0dIFUQ6OELXjKDi42B5wZB4KgrrafYdzf5ul_ZGMGPJbmThYUQ9oDIvHcf/exec";
@@ -284,8 +401,40 @@
   let priorityQueue = [];
   let currentIndex = -1;
   let slideDurationMs = 5000;
+  let captionAnim = "fade";
   let activeLayer = "A";
   let timer = null;
+  let twTimer = null;
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function applyAspectRatio(ratio) {
+    const frame = document.getElementById("viewportFrame");
+    if (ratio === "4:3") frame.className = "ratio-4-3";
+    else if (ratio === "auto") frame.className = "ratio-auto";
+    else frame.className = "ratio-16-9";
+  }
+
+  function runTypewriter(el, text) {
+    clearInterval(twTimer);
+    twTimer = null;
+    el.innerHTML = '<span class="tw-cursor"></span>';
+    let idx = 0;
+    const charDelay = Math.max(26, Math.min(62, Math.floor((slideDurationMs * 0.45) / Math.max(1, text.length))));
+    twTimer = setInterval(() => {
+      idx++;
+      const typed = escapeHtml(text.slice(0, idx));
+      if (idx >= text.length) {
+        el.innerHTML = typed;
+        clearInterval(twTimer);
+        twTimer = null;
+      } else {
+        el.innerHTML = typed + '<span class="tw-cursor"></span>';
+      }
+    }, charDelay);
+  }
 
   async function fetchLiveUpdate() {
     if (!eventId) return;
@@ -299,8 +448,10 @@
       if (!res.ok) return;
 
       document.body.className = "theme-" + (res.event.theme || "clean-white");
+      applyAspectRatio(res.event.aspectRatio || "16:9");
       document.getElementById("footerText").textContent = `photographed by @LIEXIANDE for ${res.event.coupleName}`;
       slideDurationMs = Math.max(2000, (Number(res.event.slideDuration) || 5) * 1000);
+      captionAnim = res.event.captionAnim || "fade";
 
       const incoming = res.photos || [];
 
@@ -319,6 +470,7 @@
         document.getElementById("waiting").style.display = "flex";
         document.getElementById("layerA").classList.remove("active");
         document.getElementById("layerB").classList.remove("active");
+        document.getElementById("textSlideLayer").classList.remove("active");
         document.getElementById("captionOverlay").classList.remove("show");
         clearTimeout(timer);
         timer = null;
@@ -331,17 +483,56 @@
   function showNextSlide() {
     if (!photos.length) return;
 
-    let nextPhoto;
+    let nextSlide;
     if (priorityQueue.length > 0) {
-      nextPhoto = priorityQueue.shift();
-      const latest = photos.find(p => p.photoId === nextPhoto.photoId);
+      nextSlide = priorityQueue.shift();
+      const latest = photos.find(p => p.photoId === nextSlide.photoId);
       if (!latest) return showNextSlide();
-      nextPhoto = latest;
+      nextSlide = latest;
     } else {
       currentIndex = (currentIndex + 1) % photos.length;
-      nextPhoto = photos[currentIndex];
+      nextSlide = photos[currentIndex];
     }
 
+    clearInterval(twTimer);
+    twTimer = null;
+
+    // 1. Jika Text Slide (Page Kosong Isi Tulisan)
+    if (nextSlide.slideType === "text" || !nextSlide.fileId) {
+      document.getElementById("waiting").style.display = "none";
+      document.getElementById("layerA").classList.remove("active");
+      document.getElementById("layerB").classList.remove("active");
+      document.getElementById("captionOverlay").classList.remove("show");
+
+      const textLayer = document.getElementById("textSlideLayer");
+      const mainEl = document.getElementById("textSlideMain");
+      const divEl = document.getElementById("textSlideDivider");
+      const subEl = document.getElementById("textSlideSub");
+
+      textLayer.classList.remove("active");
+      const mainText = (nextSlide.caption || "").trim();
+      const subText = (nextSlide.subtitle || "").trim();
+
+      setTimeout(() => {
+        divEl.style.display = subText ? "block" : "none";
+        subEl.textContent = subText;
+        if (captionAnim === "typewriter" && mainText) {
+          void textLayer.offsetWidth;
+          textLayer.classList.add("active");
+          runTypewriter(mainEl, mainText);
+        } else {
+          mainEl.textContent = mainText;
+          void textLayer.offsetWidth;
+          textLayer.classList.add("active");
+        }
+      }, 250);
+
+      clearTimeout(timer);
+      timer = setTimeout(showNextSlide, slideDurationMs);
+      return;
+    }
+
+    // 2. Jika Photo Slide
     const nextLayerId = activeLayer === "A" ? "B" : "A";
     const curLayer = document.getElementById("layer" + activeLayer);
     const nxtLayer = document.getElementById("layer" + nextLayerId);
@@ -351,6 +542,7 @@
     preload.referrerPolicy = "no-referrer";
     preload.onload = () => {
       document.getElementById("waiting").style.display = "none";
+      document.getElementById("textSlideLayer").classList.remove("active");
 
       imgEl.src = preload.src;
       nxtLayer.classList.add("active");
@@ -361,17 +553,22 @@
       const capText = document.getElementById("captionText");
       capWrap.classList.remove("show");
 
-      const pos = nextPhoto.captionPos || "bottom-center";
-      const text = (nextPhoto.caption || "").trim();
+      const pos = nextSlide.captionPos || "bottom-center";
+      const text = (nextSlide.caption || "").trim();
 
       if (text && pos !== "none") {
         const safePos = VALID_POSITIONS.includes(pos) ? pos : "bottom-center";
         setTimeout(() => {
           capWrap.className = "pos-" + safePos;
-          capText.textContent = text;
-          // force reflow for smooth animation
-          void capWrap.offsetWidth;
-          capWrap.classList.add("show");
+          if (captionAnim === "typewriter") {
+            void capWrap.offsetWidth;
+            capWrap.classList.add("show");
+            runTypewriter(capText, text);
+          } else {
+            capText.textContent = text;
+            void capWrap.offsetWidth;
+            capWrap.classList.add("show");
+          }
         }, 350);
       }
 
@@ -382,7 +579,7 @@
       clearTimeout(timer);
       timer = setTimeout(showNextSlide, 1000);
     };
-    preload.src = `https://lh3.googleusercontent.com/d/${nextPhoto.fileId}=w1920`;
+    preload.src = `https://lh3.googleusercontent.com/d/${nextSlide.fileId}=w1920`;
   }
 
   function toggleFS() {
