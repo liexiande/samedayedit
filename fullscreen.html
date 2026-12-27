@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Slideshow — LIEXIANDE</title>
+  <title>Live Slideshow — L.X.D Weddings</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f9f8f6;
-      --text: #1c1b1a;
-      --footer: rgba(28, 27, 26, 0.56);
-      --caption-bg: linear-gradient(to top, rgba(249,248,246,0.72), rgba(249,248,246,0));
-      --caption-shadow: 0 2px 14px rgba(255,255,255,0.45);
+      --bg: #0f0f0f;
+      --text: #f3ede2;
+      --footer: rgba(243, 237, 226, 0.55);
+      --caption-bg: linear-gradient(to top, rgba(15,15,15,0.75) 0%, rgba(15,15,15,0) 100%);
+      --caption-shadow: 0 2px 16px rgba(0,0,0,0.65);
     }
 
     /* 4 Tema Wedding */
@@ -63,6 +63,42 @@
       justify-content: center;
     }
 
+    /* Loading / Waiting Logo Screen */
+    #waiting {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      transition: opacity 0.8s ease;
+    }
+    .wait-logo-box {
+      width: min(460px, 72vw);
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: breathe 3.6s ease-in-out infinite;
+    }
+    .wait-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(2.4);
+      mix-blend-mode: screen;
+      display: block;
+      transition: filter 0.6s ease;
+    }
+    body.theme-clean-white .wait-logo-box img {
+      filter: invert(1);
+      mix-blend-mode: multiply;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.78; transform: scale(0.99); }
+      50% { opacity: 1; transform: scale(1.01); }
+    }
+
     .slide-layer {
       position: absolute;
       inset: 28px 36px 8px;
@@ -84,7 +120,7 @@
     }
     .slide-layer.active img { transform: scale(1.028); }
 
-    /* Blending Caption Overlay (Elegan, kecil, tidak menutupi subjek) */
+    /* Blending Caption Overlay */
     #captionOverlay {
       position: fixed;
       left: 0; right: 0;
@@ -131,20 +167,7 @@
       user-select: none;
     }
 
-    /* Waiting State */
-    #waiting {
-      text-align: center;
-      opacity: 0.65;
-    }
-    #waiting h2 {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: clamp(24px, 3vw, 40px);
-      font-weight: 400;
-      margin-bottom: 8px;
-    }
-    #waiting p { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
-
-    /* Fullscreen Button (auto-hide saat mouse diam) */
+    /* Fullscreen Button */
     #fsBtn {
       position: fixed; top: 18px; right: 20px; z-index: 20;
       background: rgba(128,128,128,0.18); color: var(--text);
@@ -156,14 +179,15 @@
     body.mouse-active #fsBtn { opacity: 1; }
   </style>
 </head>
-<body class="theme-clean-white">
+<body class="theme-elegant-dark">
 
   <button id="fsBtn" onclick="toggleFS()">FULLSCREEN</button>
 
   <div id="stage">
     <div id="waiting">
-      <h2 id="waitCouple">LIEXIANDE</h2>
-      <p>Menunggu foto pertama masuk...</p>
+      <div class="wait-logo-box">
+        <img src="back logo.png" alt="L.X.D Weddings by LIEXIANDE" />
+      </div>
     </div>
     <div class="slide-layer" id="layerA"><img referrerpolicy="no-referrer" /></div>
     <div class="slide-layer" id="layerB"><img referrerpolicy="no-referrer" /></div>
@@ -176,12 +200,12 @@
   <footer id="footerText">photographed by @LIEXIANDE</footer>
 
 <script>
-  const API_URL = "PASTE_GAS_WEB_APP_URL_HERE";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxkC2g7t-b_sPpx68xIJUA3viOGgR-i63OeB9xeBKyCO4FcAuArFnO7EsU1CJFyageg/exec";
   const eventId = new URLSearchParams(location.search).get("event");
 
   let photos = [];
   let knownIds = new Set();
-  let priorityQueue = []; // Foto baru langsung masuk antrean tayang berikutnya
+  let priorityQueue = [];
   let currentIndex = -1;
   let slideDurationMs = 5000;
   let activeLayer = "A";
@@ -198,15 +222,12 @@
 
       if (!res.ok) return;
 
-      // Update tema, footer, dan durasi secara live
       document.body.className = "theme-" + (res.event.theme || "clean-white");
       document.getElementById("footerText").textContent = `photographed by @LIEXIANDE for ${res.event.coupleName}`;
-      document.getElementById("waitCouple").textContent = res.event.coupleName;
       slideDurationMs = Math.max(2000, (Number(res.event.slideDuration) || 5) * 1000);
 
       const incoming = res.photos || [];
 
-      // Deteksi foto baru yang baru di-upload tim
       if (knownIds.size > 0) {
         incoming.forEach(p => {
           if (!knownIds.has(p.photoId)) priorityQueue.push(p);
@@ -217,10 +238,9 @@
       knownIds = new Set(incoming.map(p => p.photoId));
 
       if (photos.length > 0 && !timer) {
-        document.getElementById("waiting").style.display = "none";
         showNextSlide();
       } else if (photos.length === 0) {
-        document.getElementById("waiting").style.display = "block";
+        document.getElementById("waiting").style.display = "flex";
         document.getElementById("layerA").classList.remove("active");
         document.getElementById("layerB").classList.remove("active");
         document.getElementById("captionOverlay").classList.remove("show");
@@ -237,9 +257,7 @@
 
     let nextPhoto;
     if (priorityQueue.length > 0) {
-      // Prioritaskan foto yang baru saja di-upload tim
       nextPhoto = priorityQueue.shift();
-      // Pastikan masih ada di daftar visible
       if (!photos.find(p => p.photoId === nextPhoto.photoId)) {
         return showNextSlide();
       }
@@ -256,12 +274,13 @@
     const preload = new Image();
     preload.referrerPolicy = "no-referrer";
     preload.onload = () => {
+      document.getElementById("waiting").style.display = "none";
+
       imgEl.src = preload.src;
       nxtLayer.classList.add("active");
       curLayer.classList.remove("active");
       activeLayer = nextLayerId;
 
-      // Animasi caption blending halus
       const capWrap = document.getElementById("captionOverlay");
       const capText = document.getElementById("captionText");
       capWrap.classList.remove("show");
@@ -287,7 +306,6 @@
     else document.exitFullscreen();
   }
 
-  // Auto-hide tombol Fullscreen saat mouse diam
   let mouseTimer;
   window.addEventListener("mousemove", () => {
     document.body.classList.add("mouse-active");
@@ -295,7 +313,6 @@
     mouseTimer = setTimeout(() => document.body.classList.remove("mouse-active"), 2500);
   });
 
-  // Mulai polling live setiap 15 detik
   fetchLiveUpdate();
   setInterval(fetchLiveUpdate, 15000);
 </script>

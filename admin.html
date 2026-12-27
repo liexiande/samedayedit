@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Studio — Live Slideshow by LIEXIANDE</title>
+  <title>Admin Studio — L.X.D Weddings</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <style>
@@ -20,17 +20,36 @@
     body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
     .hidden { display: none !important; }
 
+    /* Logo Crop Helper (Invert untuk latar terang) */
+    .logo-light {
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-light img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(2.8);
+      filter: invert(1);
+      mix-blend-mode: multiply;
+      display: block;
+    }
+
     /* Login */
     #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .login-card { background: var(--surface); border: 1px solid var(--border); padding: 40px 32px; width: 100%; max-width: 380px; border-radius: 12px; text-align: center; }
-    .login-card h1 { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 500; margin-bottom: 6px; }
-    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); padding: 36px 32px; width: 100%; max-width: 380px; border-radius: 12px; text-align: center; }
+    .login-logo { width: 200px; height: 90px; margin: 0 auto 8px; }
+    .login-card p { font-size: 12px; color: var(--muted); margin-bottom: 24px; letter-spacing: 0.08em; text-transform: uppercase; }
 
     /* Layout */
-    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
-    .brand { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; letter-spacing: 0.04em; }
-    .brand span { font-family: 'Inter', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-left: 8px; }
-    .layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 61px); }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 28px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
+    .header-brand { display: flex; align-items: center; gap: 12px; }
+    .header-logo { width: 120px; height: 48px; }
+    .header-brand span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); border-left: 1px solid var(--border); padding-left: 12px; }
+
+    .layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 69px); }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 
     aside { background: var(--surface); border-right: 1px solid var(--border); padding: 20px; }
@@ -43,7 +62,8 @@
     }
     input:focus, select:focus { border-color: var(--accent); }
     label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 500; transition: 0.15s; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 500; transition: 0.15s; text-decoration: none; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { opacity: 0.88; }
     .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
@@ -100,18 +120,25 @@
   <!-- LOGIN -->
   <div id="loginView">
     <div class="login-card">
-      <h1>LIEXIANDE</h1>
-      <p>Live Slideshow Admin Panel</p>
-      <input type="password" id="pinInput" placeholder="Masukkan PIN Admin" style="margin-bottom: 12px; text-align:center;" />
+      <div class="logo-light login-logo">
+        <img src="back logo.png" alt="L.X.D Weddings" />
+      </div>
+      <p>Live Slideshow Admin</p>
+      <input type="password" id="pinInput" placeholder="Masukkan PIN Admin" style="margin-bottom: 12px; text-align:center;" onkeydown="if(event.key==='Enter') login()" />
       <button class="btn btn-primary" style="width:100%" onclick="login()">Masuk</button>
-      <p id="loginErr" style="color:var(--danger); margin-top:12px; font-size:12px;"></p>
+      <p id="loginErr" style="color:var(--danger); margin-top:12px; font-size:12px; text-transform:none; letter-spacing:0;"></p>
     </div>
   </div>
 
   <!-- DASHBOARD -->
   <div id="appView" class="hidden">
     <header>
-      <div class="brand">LIEXIANDE <span>Live Slideshow Admin</span></div>
+      <div class="header-brand">
+        <div class="logo-light header-logo">
+          <img src="back logo.png" alt="L.X.D Weddings" />
+        </div>
+        <span>Live Slideshow Admin</span>
+      </div>
       <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
     </header>
 
@@ -135,7 +162,7 @@
             </div>
             <div class="grid-2" style="margin-bottom:16px;">
               <div>
-                <label>Nama Pengantin (Tampil di Footer)</label>
+                <label>Nama Pengantin / Klien (Tampil di Footer &amp; Nama Folder)</label>
                 <input type="text" id="evCouple" placeholder="Contoh: Hanhan & Imelda" />
               </div>
               <div>
@@ -145,8 +172,9 @@
             </div>
             <div class="grid-2" style="margin-bottom:16px;">
               <div>
-                <label>Link / ID Folder Google Drive</label>
-                <input type="text" id="evFolder" placeholder="Paste URL folder Google Drive" />
+                <label>Folder Google Drive (Opsional — Otomatis Dibuat)</label>
+                <input type="text" id="evFolder" placeholder="Kosongkan untuk auto-create folder klien" />
+                <div class="hint" id="folderHint">Folder baru akan otomatis dibuat sesuai nama klien di Google Drive utama.</div>
               </div>
               <div>
                 <label>Durasi Per Slide (Detik)</label>
@@ -183,7 +211,7 @@
           <!-- Link Unik Event -->
           <div class="card hidden" id="linksCard">
             <div class="card-header">
-              <div class="card-title">Link Event Unik</div>
+              <div class="card-title">Link Event &amp; Folder Google Drive</div>
             </div>
             <label>Link Upload Tim Fotografer (team.html)</label>
             <div class="link-row">
@@ -197,16 +225,22 @@
               <button class="btn btn-outline btn-sm" onclick="copyLink('screenLink')">Copy</button>
               <button class="btn btn-outline btn-sm" onclick="openLink('screenLink')">Buka</button>
             </div>
+            <label style="margin-top:12px;">Folder Google Drive Klien (Otomatis)</label>
+            <div class="link-row">
+              <input type="text" id="driveLink" readonly />
+              <button class="btn btn-outline btn-sm" onclick="copyLink('driveLink')">Copy</button>
+              <button class="btn btn-outline btn-sm" onclick="openLink('driveLink')">Buka Drive</button>
+            </div>
           </div>
 
           <!-- Export MP4 -->
           <div class="card hidden" id="exportCard">
             <div class="card-header">
               <div class="card-title">Export Video Slideshow (.MP4)</div>
-              <button class="btn btn-primary btn-sm" id="btnExport" onclick="exportSlideshowMP4()">Generate & Download slideshow.mp4</button>
+              <button class="btn btn-primary btn-sm" id="btnExport" onclick="exportSlideshowMP4()">Generate &amp; Download slideshow.mp4</button>
             </div>
             <p style="font-size:13px; color:var(--muted);">
-              Menggabungkan seluruh foto yang berstatus <b>Tampil</b> ke dalam video 1080p sesuai tema aktif, lengkap dengan caption & footer <i>photographed by @LIEXIANDE</i>.
+              Menggabungkan seluruh foto yang berstatus <b>Tampil</b> ke dalam video 1080p sesuai tema aktif, lengkap dengan caption &amp; footer <i>photographed by @LIEXIANDE</i>.
             </p>
             <div id="exportProgressWrap" class="hidden">
               <div class="progress-bar"><div class="progress-fill" id="exportBar"></div></div>
@@ -228,10 +262,7 @@
   </div>
 
 <script>
-  // ==========================================
-  // TEMPEL URL WEB APP GOOGLE APPS SCRIPT DI SINI
-  // ==========================================
-  const API_URL = "PASTE_GAS_WEB_APP_URL_HERE";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxkC2g7t-b_sPpx68xIJUA3viOGgR-i63OeB9xeBKyCO4FcAuArFnO7EsU1CJFyageg/exec";
 
   let adminPin = sessionStorage.getItem("lxd_admin_pin") || "";
   let events = [];
@@ -301,6 +332,7 @@
     document.getElementById("evCouple").value = "";
     document.getElementById("evDate").value = "";
     document.getElementById("evFolder").value = "";
+    document.getElementById("folderHint").textContent = "Kosongkan saja — folder baru akan otomatis dibuat sesuai nama klien di Drive utama.";
     document.getElementById("evDuration").value = 5;
     selectTheme("clean-white");
     document.getElementById("btnDeleteEvent").classList.add("hidden");
@@ -320,12 +352,14 @@
     document.getElementById("evCouple").value = ev.coupleName;
     document.getElementById("evDate").value = ev.eventDate;
     document.getElementById("evFolder").value = ev.folderId;
+    document.getElementById("folderHint").textContent = "Folder aktif sudah terhubung. Ubah nama klien di atas akan otomatis me-rename folder ini.";
     document.getElementById("evDuration").value = ev.slideDuration;
     selectTheme(ev.theme);
 
     const base = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
     document.getElementById("teamLink").value = `${base}team.html?event=${ev.eventId}`;
     document.getElementById("screenLink").value = `${base}fullscreen.html?event=${ev.eventId}`;
+    document.getElementById("driveLink").value = ev.folderUrl || `https://drive.google.com/drive/folders/${ev.folderId}`;
 
     document.getElementById("btnDeleteEvent").classList.remove("hidden");
     document.getElementById("linksCard").classList.remove("hidden");
@@ -344,7 +378,7 @@
 
   async function saveEvent() {
     const msg = document.getElementById("saveMsg");
-    msg.textContent = "Menyimpan...";
+    msg.textContent = currentEventId ? "Menyimpan..." : "Membuat folder klien & menyimpan...";
     const res = await api({
       action: "saveEvent",
       eventId: currentEventId,
@@ -365,7 +399,7 @@
   }
 
   async function deleteCurrentEvent() {
-    if (!currentEventId || !confirm("Hapus event ini dari daftar? (Foto di Drive tetap aman)")) return;
+    if (!currentEventId || !confirm("Hapus event ini dari daftar? (Folder & foto di Drive tetap aman)")) return;
     const res = await api({ action: "deleteEvent", eventId: currentEventId });
     if (res.ok) {
       currentEventId = null;
@@ -464,7 +498,6 @@
     wrap.classList.remove("hidden");
 
     try {
-      // 1. Ambil semua foto via Base64 agar bebas CORS Canvas
       const loadedSlides = [];
       for (let i = 0; i < visiblePhotos.length; i++) {
         status.textContent = `Mengunduh foto ${i + 1} dari ${visiblePhotos.length}...`;
@@ -476,7 +509,6 @@
         }
       }
 
-      // 2. Setup Canvas & MP4 Muxer (1920x1080 @ 24fps)
       const W = 1920, H = 1080, FPS = 24;
       const slideSec = Math.max(2, Number(ev.slideDuration) || 4);
       const framesPerSlide = slideSec * FPS;
@@ -519,7 +551,6 @@
           const progress = f / framesPerSlide;
           const alpha = f < fadeFrames ? (f / fadeFrames) : 1;
 
-          // Crossfade dari slide sebelumnya
           if (prevSlide && f < fadeFrames) {
             ctx.save();
             ctx.globalAlpha = 1 - alpha;
@@ -527,13 +558,11 @@
             ctx.restore();
           }
 
-          // Slide aktif dengan zoom halus
           ctx.save();
           ctx.globalAlpha = alpha;
           drawSlidePhoto(ctx, slide.img, W, H, 1 + progress * 0.03);
           ctx.restore();
 
-          // Caption opsional (blending halus di kiri bawah)
           if (slide.caption) {
             const capAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
             ctx.save();
@@ -551,7 +580,6 @@
             ctx.restore();
           }
 
-          // Footer permanen
           ctx.save();
           ctx.font = '400 18px "Inter", sans-serif';
           ctx.fillStyle = pal.sub;

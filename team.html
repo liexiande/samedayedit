@@ -3,16 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Team Upload — LIEXIANDE</title>
+  <title>Team Upload — L.X.D Weddings</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root { --bg:#121212; --card:#1c1c1c; --text:#f5f4f0; --muted:#9a9790; --border:#2e2e2e; --accent:#f5f4f0; }
     * { box-sizing:border-box; margin:0; padding:0; }
     body { font-family:'Inter', sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:40px; }
     .container { max-width:600px; margin:0 auto; padding:20px 16px; }
+
     header { text-align:center; margin-bottom:20px; }
-    header .sub { font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); }
-    header h1 { font-family:'Cormorant Garamond', serif; font-size:28px; font-weight:500; margin-top:4px; }
+    .team-logo {
+      width: 170px;
+      height: 76px;
+      margin: 0 auto 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .team-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(2.8);
+      mix-blend-mode: screen;
+      display: block;
+    }
+    header h1 { font-family:'Cormorant Garamond', serif; font-size:26px; font-weight:500; margin-top:2px; }
 
     /* Tabs */
     .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:4px; margin-bottom:20px; }
@@ -57,7 +74,9 @@
 <body>
   <div class="container">
     <header>
-      <div class="sub">LIEXIANDE TEAM PORTAL</div>
+      <div class="team-logo">
+        <img src="back logo.png" alt="L.X.D Weddings" />
+      </div>
       <h1 id="coupleTitle">Memuat Event...</h1>
     </header>
 
@@ -65,7 +84,7 @@
 
     <div id="mainContent" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="tabBtnUpload" onclick="switchTab('upload')">Upload & Edit</button>
+        <button class="tab-btn active" id="tabBtnUpload" onclick="switchTab('upload')">Upload &amp; Edit</button>
         <button class="tab-btn" id="tabBtnList" onclick="switchTab('list')">Sudah Di-upload (<span id="upCount">0</span>)</button>
       </div>
 
@@ -85,7 +104,7 @@
           <div id="editorWrap" class="hidden">
             <div class="preview-wrap"><canvas id="previewCanvas"></canvas></div>
 
-            <label>Rotate & Rasio Crop</label>
+            <label>Rotate &amp; Rasio Crop</label>
             <div class="tool-row">
               <button class="chip" onclick="rotate(-90)">↺ -90°</button>
               <button class="chip" onclick="rotate(90)">↻ +90°</button>
@@ -133,14 +152,13 @@
   </div>
 
 <script>
-  const API_URL = "PASTE_GAS_WEB_APP_URL_HERE";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxkC2g7t-b_sPpx68xIJUA3viOGgR-i63OeB9xeBKyCO4FcAuArFnO7EsU1CJFyageg/exec";
   const eventId = new URLSearchParams(location.search).get("event");
 
   let origImg = null;
   let rotation = 0;
   let cropRatio = "orig";
 
-  // Restore nama fotografer
   document.getElementById("uploaderName").value = localStorage.getItem("lxd_uploader") || "";
   document.getElementById("uploaderName").addEventListener("input", e => {
     localStorage.setItem("lxd_uploader", e.target.value);
@@ -254,7 +272,6 @@
     document.getElementById("valCon").textContent = con + "%";
     document.getElementById("valSat").textContent = sat + "%";
 
-    // 1. Rotate terlebih dahulu ke canvas sementara
     const isSwapped = rotation === 90 || rotation === 270;
     const rotW = isSwapped ? origImg.height : origImg.width;
     const rotH = isSwapped ? origImg.width : origImg.height;
@@ -266,7 +283,6 @@
     tctx.rotate((rotation * Math.PI) / 180);
     tctx.drawImage(origImg, -origImg.width / 2, -origImg.height / 2);
 
-    // 2. Hitung crop area (center crop)
     let sx = 0, sy = 0, sw = rotW, sh = rotH;
     if (cropRatio !== "orig") {
       const [rw, rh] = cropRatio.split(":").map(Number);
@@ -281,7 +297,6 @@
       }
     }
 
-    // 3. Resize sesuai maxEdge
     let outW = sw, outH = sh;
     if (Math.max(outW, outH) > maxEdge) {
       const scale = maxEdge / Math.max(outW, outH);
