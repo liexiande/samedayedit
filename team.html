@@ -43,9 +43,43 @@
     input[type="text"]:focus { border-color:var(--accent); }
 
     /* Upload Dropzone */
-    .dropzone { border:1.5px dashed #444; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:0.15s; }
+    .dropzone { border:1.5px dashed #444; border-radius:12px; padding:34px 16px; text-align:center; cursor:pointer; transition:0.15s; }
     .dropzone:hover { border-color:#888; }
-    .dropzone p { font-size:14px; color:var(--muted); }
+    .dropzone p { font-size:14px; color:var(--text); margin-bottom:4px; }
+    .dropzone small { font-size:12px; color:var(--muted); }
+
+    /* Multi-Photo Queue Strip */
+    .queue-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap; }
+    .queue-header span { font-size:12px; color:var(--muted); }
+    .queue-strip {
+      display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px; margin-bottom:10px;
+      scrollbar-width:thin; scrollbar-color:#3a3a3a transparent;
+    }
+    .q-item {
+      position:relative; flex:0 0 68px; height:68px; border-radius:8px; overflow:hidden;
+      border:2px solid #2e2e2e; cursor:pointer; background:#0a0a0a; transition:0.15s;
+    }
+    .q-item.active { border-color:var(--accent); box-shadow:0 0 0 2px rgba(245,244,240,0.22); }
+    .q-item img { width:100%; height:100%; object-fit:cover; display:block; }
+    .q-num {
+      position:absolute; bottom:3px; left:3px; background:rgba(0,0,0,0.72); color:#fff;
+      font-size:9px; padding:1px 5px; border-radius:4px;
+    }
+    .q-del {
+      position:absolute; top:2px; right:2px; width:18px; height:18px; border-radius:50%;
+      border:none; background:rgba(0,0,0,0.75); color:#fff; font-size:11px; line-height:1;
+      cursor:pointer; display:flex; align-items:center; justify-content:center;
+    }
+    .q-status {
+      position:absolute; inset:0; background:rgba(0,0,0,0.55); display:flex;
+      align-items:center; justify-content:center; font-size:16px; color:#7dff9b; font-weight:700;
+    }
+    .q-add {
+      flex:0 0 68px; height:68px; border-radius:8px; border:1.5px dashed #4a4a4a;
+      background:#161616; color:var(--muted); font-size:11px; cursor:pointer;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    }
+    .q-add:hover { border-color:#888; color:var(--text); }
 
     /* Interactive Canvas Preview (Pan & Pinch Zoom) */
     .preview-wrap {
@@ -82,7 +116,7 @@
       text-align:center;
       font-size:11px;
       color:var(--muted);
-      margin-bottom:14px;
+      margin-bottom:10px;
     }
 
     /* Tools */
@@ -102,6 +136,11 @@
     .pos-btn.active { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
     .caption-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
     .caption-head label { margin-bottom:0; }
+
+    /* Progress Bar */
+    .up-progress-wrap { margin-top:12px; }
+    .up-bar-bg { width:100%; height:6px; background:#2b2b2b; border-radius:99px; overflow:hidden; margin-bottom:6px; }
+    .up-bar-fill { height:100%; width:0%; background:#f5f4f0; transition:width 0.25s ease; }
 
     /* Gallery Tab */
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -127,7 +166,7 @@
         <button class="tab-btn" id="tabBtnList" onclick="switchTab('list')">Sudah Di-upload (<span id="upCount">0</span>)</button>
       </div>
 
-      <!-- TAB 1: UPLOAD & EDIT -->
+      <!-- TAB 1: UPLOAD & EDIT (MULTI-PHOTO) -->
       <div id="tabUpload">
         <div class="card">
           <label>Nama Fotografer</label>
@@ -135,35 +174,44 @@
         </div>
 
         <div class="card">
-          <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFile(this.files[0])" />
+          <input type="file" id="fileInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files)" />
           <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-            <p>Tap untuk pilih foto dari kamera / galeri</p>
+            <p>Tap untuk pilih 1 atau beberapa foto sekaligus</p>
+            <small>Bisa edit komposisi &amp; caption per foto sebelum dikirim</small>
           </div>
 
           <div id="editorWrap" class="hidden">
+            <!-- Antrean Multi-Foto -->
+            <div class="queue-header">
+              <span id="queueLabel">Foto 1 dari 1</span>
+              <button type="button" class="chip" style="padding:4px 10px; font-size:11px;" onclick="clearQueue()">Hapus Semua</button>
+            </div>
+            <div class="queue-strip" id="queueStrip"></div>
+
+            <!-- Canvas Preview -->
             <div class="preview-wrap" id="previewWrap">
               <canvas id="previewCanvas"></canvas>
               <div class="grid-guide"></div>
             </div>
             <div class="gesture-hint">Geser 1 jari untuk atur posisi &bull; Pinch 2 jari atau slider untuk zoom</div>
             <div class="nudge-bar">
-              <button class="chip" onclick="nudge(0, -0.04)" title="Geser Atas">↑</button>
-              <button class="chip" onclick="nudge(0, 0.04)" title="Geser Bawah">↓</button>
-              <button class="chip" onclick="nudge(-0.04, 0)" title="Geser Kiri">←</button>
-              <button class="chip" onclick="nudge(0.04, 0)" title="Geser Kanan">→</button>
-              <button class="chip" onclick="stepZoom(-0.15)" title="Zoom Out">－</button>
-              <button class="chip" onclick="stepZoom(0.15)" title="Zoom In">＋</button>
+              <button type="button" class="chip" onclick="nudge(0, -0.04)" title="Geser Atas">↑</button>
+              <button type="button" class="chip" onclick="nudge(0, 0.04)" title="Geser Bawah">↓</button>
+              <button type="button" class="chip" onclick="nudge(-0.04, 0)" title="Geser Kiri">←</button>
+              <button type="button" class="chip" onclick="nudge(0.04, 0)" title="Geser Kanan">→</button>
+              <button type="button" class="chip" onclick="stepZoom(-0.15)" title="Zoom Out">－</button>
+              <button type="button" class="chip" onclick="stepZoom(0.15)" title="Zoom In">＋</button>
             </div>
 
             <label>Rotate &amp; Rasio Crop</label>
             <div class="tool-row">
-              <button class="chip" onclick="rotate(-90)">↺ -90°</button>
-              <button class="chip" onclick="rotate(90)">↻ +90°</button>
-              <button class="chip active" data-crop="orig" onclick="setCrop('orig', this)">Asli</button>
-              <button class="chip" data-crop="16:9" onclick="setCrop('16:9', this)">16:9</button>
-              <button class="chip" data-crop="3:2" onclick="setCrop('3:2', this)">3:2</button>
-              <button class="chip" data-crop="4:5" onclick="setCrop('4:5', this)">4:5</button>
-              <button class="chip" data-crop="1:1" onclick="setCrop('1:1', this)">1:1</button>
+              <button type="button" class="chip" onclick="rotate(-90)">↺ -90°</button>
+              <button type="button" class="chip" onclick="rotate(90)">↻ +90°</button>
+              <button type="button" class="chip active" data-crop="orig" onclick="setCrop('orig')">Asli</button>
+              <button type="button" class="chip" data-crop="16:9" onclick="setCrop('16:9')">16:9</button>
+              <button type="button" class="chip" data-crop="3:2" onclick="setCrop('3:2')">3:2</button>
+              <button type="button" class="chip" data-crop="4:5" onclick="setCrop('4:5')">4:5</button>
+              <button type="button" class="chip" data-crop="1:1" onclick="setCrop('1:1')">1:1</button>
             </div>
 
             <div class="slider-group">
@@ -172,25 +220,25 @@
             </div>
             <div class="slider-group">
               <div class="slider-head"><span>Exposure</span><span id="valExp">100%</span></div>
-              <input type="range" id="slExp" min="60" max="150" value="100" oninput="scheduleRender()" />
+              <input type="range" id="slExp" min="60" max="150" value="100" oninput="onFilterSlider()" />
             </div>
             <div class="slider-group">
               <div class="slider-head"><span>Contrast</span><span id="valCon">100%</span></div>
-              <input type="range" id="slCon" min="60" max="150" value="100" oninput="scheduleRender()" />
+              <input type="range" id="slCon" min="60" max="150" value="100" oninput="onFilterSlider()" />
             </div>
             <div class="slider-group">
               <div class="slider-head"><span>Saturation</span><span id="valSat">100%</span></div>
-              <input type="range" id="slSat" min="0" max="160" value="100" oninput="scheduleRender()" />
+              <input type="range" id="slSat" min="0" max="160" value="100" oninput="onFilterSlider()" />
             </div>
 
             <div style="display:flex; justify-content:space-between; margin-bottom:16px; gap:8px; flex-wrap:wrap;">
-              <button class="chip" onclick="centerPhoto()">Tengahkan</button>
-              <button class="chip" onclick="resetEdit()">Reset Semua</button>
-              <button class="chip" onclick="document.getElementById('fileInput').click()">Ganti Foto</button>
+              <button type="button" class="chip" onclick="centerPhoto()">Tengahkan</button>
+              <button type="button" class="chip" onclick="resetCurrentEdit()">Reset Foto Ini</button>
+              <button type="button" class="chip hidden" id="btnApplyAll" onclick="applyEditsToAll()">Samakan Edit ke Semua</button>
             </div>
 
             <div class="caption-head">
-              <label>Teks Singkat di Layar (Opsional)</label>
+              <label>Teks Singkat di Layar (Opsional — Foto Ini)</label>
               <button type="button" class="chip" style="padding:4px 10px; font-size:11px;" onclick="clearCaption()">Kosongkan</button>
             </div>
             <input type="text" id="captionInput" maxlength="70" placeholder="Mis. First Look — Morning Prep"
@@ -199,20 +247,23 @@
 
             <label style="margin-top:8px;">Posisi Teks di Layar</label>
             <div class="pos-grid" id="posGrid">
-              <button type="button" class="pos-btn" data-pos="top-left" onclick="setCaptionPos('top-left', this)">Atas Kiri</button>
-              <button type="button" class="pos-btn" data-pos="top-center" onclick="setCaptionPos('top-center', this)">Atas Tengah</button>
-              <button type="button" class="pos-btn" data-pos="top-right" onclick="setCaptionPos('top-right', this)">Atas Kanan</button>
-              <button type="button" class="pos-btn" data-pos="middle-left" onclick="setCaptionPos('middle-left', this)">Tengah Kiri</button>
-              <button type="button" class="pos-btn" data-pos="center" onclick="setCaptionPos('center', this)">Center</button>
-              <button type="button" class="pos-btn" data-pos="middle-right" onclick="setCaptionPos('middle-right', this)">Tengah Kanan</button>
-              <button type="button" class="pos-btn" data-pos="bottom-left" onclick="setCaptionPos('bottom-left', this)">Bawah Kiri</button>
-              <button type="button" class="pos-btn active" data-pos="bottom-center" onclick="setCaptionPos('bottom-center', this)">Bawah Tengah</button>
-              <button type="button" class="pos-btn" data-pos="bottom-right" onclick="setCaptionPos('bottom-right', this)">Bawah Kanan</button>
+              <button type="button" class="pos-btn" data-pos="top-left" onclick="setCaptionPos('top-left')">Atas Kiri</button>
+              <button type="button" class="pos-btn" data-pos="top-center" onclick="setCaptionPos('top-center')">Atas Tengah</button>
+              <button type="button" class="pos-btn" data-pos="top-right" onclick="setCaptionPos('top-right')">Atas Kanan</button>
+              <button type="button" class="pos-btn" data-pos="middle-left" onclick="setCaptionPos('middle-left')">Tengah Kiri</button>
+              <button type="button" class="pos-btn" data-pos="center" onclick="setCaptionPos('center')">Center</button>
+              <button type="button" class="pos-btn" data-pos="middle-right" onclick="setCaptionPos('middle-right')">Tengah Kanan</button>
+              <button type="button" class="pos-btn" data-pos="bottom-left" onclick="setCaptionPos('bottom-left')">Bawah Kiri</button>
+              <button type="button" class="pos-btn active" data-pos="bottom-center" onclick="setCaptionPos('bottom-center')">Bawah Tengah</button>
+              <button type="button" class="pos-btn" data-pos="bottom-right" onclick="setCaptionPos('bottom-right')">Bawah Kanan</button>
             </div>
             <button type="button" class="pos-btn" data-pos="none" style="width:100%; margin-bottom:14px;" onclick="clearCaption()">Kosongkan / Tanpa Teks</button>
 
-            <button class="btn-submit" id="btnUpload" onclick="uploadPhoto()">Kirim ke Live Slideshow</button>
-            <p id="uploadStatus" style="text-align:center; font-size:12px; color:var(--muted); margin-top:10px;"></p>
+            <button type="button" class="btn-submit" id="btnUpload" onclick="uploadAllPhotos()">Kirim ke Live Slideshow</button>
+            <div id="upProgressWrap" class="up-progress-wrap hidden">
+              <div class="up-bar-bg"><div class="up-bar-fill" id="upBarFill"></div></div>
+              <p id="uploadStatus" style="text-align:center; font-size:12px; color:var(--muted);"></p>
+            </div>
           </div>
         </div>
       </div>
@@ -228,37 +279,18 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbxb6Hmb-d0dIFUQ6OELXjKDi42B5wZB4KgrrafYdzf5ul_ZGMGPJbmThYUQ9oDIvHcf/exec";
   const eventId = new URLSearchParams(location.search).get("event");
 
-  let origImg = null;
-  let rotCanvas = null; // Cache rotated image untuk rendering 60fps
-  let rotation = 0;
-  let cropRatio = "orig";
-  let zoom = 1.0;       // 0.5 - 3.0
-  let panX = 0;         // normalized (-0.5 to 0.5)
-  let panY = 0;
+  let queue = [];       // Array of photo objects
+  let activeIdx = -1;
   let rafId = null;
-  let captionPos = "bottom-center";
+  let isUploading = false;
 
   document.getElementById("uploaderName").value = localStorage.getItem("lxd_uploader") || "";
   document.getElementById("uploaderName").addEventListener("input", e => {
     localStorage.setItem("lxd_uploader", e.target.value);
   });
 
-  function setCaptionPos(pos, btn) {
-    captionPos = pos;
-    document.querySelectorAll("[data-pos]").forEach(b => b.classList.toggle("active", b.dataset.pos === pos));
-  }
-
-  function clearCaption() {
-    document.getElementById("captionInput").value = "";
-    document.getElementById("charCount").textContent = "0/70";
-    setCaptionPos("none");
-  }
-
-  function onCaptionInput(el) {
-    document.getElementById("charCount").textContent = el.value.length + "/70";
-    if (el.value.trim() && captionPos === "none") {
-      setCaptionPos("bottom-center");
-    }
+  function curItem() {
+    return (activeIdx >= 0 && activeIdx < queue.length) ? queue[activeIdx] : null;
   }
 
   async function init() {
@@ -306,13 +338,14 @@
   }
 
   function renderUploaded(photos) {
-    document.getElementById("upCount").textContent = photos.length;
+    const onlyPhotos = photos.filter(p => p.slideType !== "text" && p.fileId);
+    document.getElementById("upCount").textContent = onlyPhotos.length;
     const grid = document.getElementById("uploadedGrid");
-    if (!photos.length) {
+    if (!onlyPhotos.length) {
       grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--muted); font-size:13px;">Belum ada foto.</p>`;
       return;
     }
-    grid.innerHTML = photos.slice().reverse().map(p => `
+    grid.innerHTML = onlyPhotos.slice().reverse().map(p => `
       <div class="thumb-card">
         <img src="https://lh3.googleusercontent.com/d/${p.fileId}=w500" referrerpolicy="no-referrer" loading="lazy" />
         <div class="thumb-meta">
@@ -322,112 +355,274 @@
     `).join("");
   }
 
-  function handleFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = e => {
+  // ==========================================
+  // MULTI-PHOTO QUEUE HANDLING
+  // ==========================================
+  function loadFileToImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
       const img = new Image();
-      img.onload = () => {
-        origImg = img;
-        resetEdit();
-        document.getElementById("dropzone").classList.add("hidden");
-        document.getElementById("editorWrap").classList.remove("hidden");
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      img.onload = () => resolve({ img, thumbUrl: url });
+      img.onerror = reject;
+      img.src = url;
+    });
   }
 
-  function rebuildRotatedCache() {
-    if (!origImg) return;
-    const isSwapped = rotation === 90 || rotation === 270;
-    const rotW = isSwapped ? origImg.height : origImg.width;
-    const rotH = isSwapped ? origImg.width : origImg.height;
+  function buildRotatedCanvas(img, deg) {
+    const isSwapped = deg === 90 || deg === 270;
+    const rotW = isSwapped ? img.height : img.width;
+    const rotH = isSwapped ? img.width : img.height;
     const c = document.createElement("canvas");
     c.width = rotW;
     c.height = rotH;
     const ctx = c.getContext("2d");
     ctx.translate(rotW / 2, rotH / 2);
-    ctx.rotate((rotation * Math.PI) / 180);
-    ctx.drawImage(origImg, -origImg.width / 2, -origImg.height / 2);
-    rotCanvas = c;
+    ctx.rotate((deg * Math.PI) / 180);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    return c;
   }
 
-  function rotate(deg) {
-    rotation = (rotation + deg + 360) % 360;
-    rebuildRotatedCache();
-    panX = 0; panY = 0;
+  async function handleFiles(fileList) {
+    if (!fileList || !fileList.length || isUploading) return;
+    const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
+    if (!files.length) return;
+
+    const firstNewIdx = queue.length;
+    for (const file of files) {
+      try {
+        const { img, thumbUrl } = await loadFileToImage(file);
+        queue.push({
+          id: Math.random().toString(36).slice(2, 10),
+          file,
+          origImg: img,
+          rotCanvas: buildRotatedCanvas(img, 0),
+          thumbUrl,
+          rotation: 0,
+          cropRatio: "orig",
+          zoom: 1.0,
+          panX: 0,
+          panY: 0,
+          exp: 100,
+          con: 100,
+          sat: 100,
+          caption: "",
+          captionPos: "bottom-center",
+          status: "pending"
+        });
+      } catch (e) {
+        console.warn("Skip invalid image:", file.name);
+      }
+    }
+
+    document.getElementById("fileInput").value = "";
+    if (queue.length > 0) {
+      document.getElementById("dropzone").classList.add("hidden");
+      document.getElementById("editorWrap").classList.remove("hidden");
+      selectQueueItem(activeIdx === -1 ? 0 : firstNewIdx);
+    }
+  }
+
+  function renderQueueStrip() {
+    const strip = document.getElementById("queueStrip");
+    const label = document.getElementById("queueLabel");
+    const btnApplyAll = document.getElementById("btnApplyAll");
+    const btnUp = document.getElementById("btnUpload");
+
+    label.textContent = `Foto ${activeIdx + 1} dari ${queue.length} dipilih`;
+    btnApplyAll.classList.toggle("hidden", queue.length <= 1);
+
+    const pendingCount = queue.filter(q => q.status !== "done").length;
+    btnUp.textContent = pendingCount > 1
+      ? `Kirim ${pendingCount} Foto ke Live Slideshow`
+      : `Kirim Foto ke Live Slideshow`;
+
+    strip.innerHTML = queue.map((item, idx) => `
+      <div class="q-item ${idx === activeIdx ? 'active' : ''}" onclick="selectQueueItem(${idx})">
+        <img src="${item.thumbUrl}" />
+        <span class="q-num">${idx + 1}</span>
+        ${!isUploading ? `<button type="button" class="q-del" onclick="removeQueueItem(event, ${idx})">&times;</button>` : ''}
+        ${item.status === "done" ? `<div class="q-status">✓</div>` : ''}
+      </div>
+    `).join("") + (!isUploading ? `
+      <button type="button" class="q-add" onclick="document.getElementById('fileInput').click()">
+        <span style="font-size:20px; line-height:1;">+</span>
+        <span>Tambah</span>
+      </button>
+    ` : "");
+  }
+
+  function selectQueueItem(idx) {
+    if (idx < 0 || idx >= queue.length) return;
+    activeIdx = idx;
+    const item = curItem();
+
+    // Sync UI controls to selected photo
+    document.getElementById("slZoom").value = Math.round(item.zoom * 100);
+    document.getElementById("slExp").value = item.exp;
+    document.getElementById("slCon").value = item.con;
+    document.getElementById("slSat").value = item.sat;
+    document.querySelectorAll("[data-crop]").forEach(b => b.classList.toggle("active", b.dataset.crop === item.cropRatio));
+
+    document.getElementById("captionInput").value = item.caption;
+    document.getElementById("charCount").textContent = item.caption.length + "/70";
+    document.querySelectorAll("[data-pos]").forEach(b => b.classList.toggle("active", b.dataset.pos === item.captionPos));
+
+    renderQueueStrip();
     scheduleRender();
   }
 
-  function setCrop(ratio, btn) {
-    cropRatio = ratio;
-    document.querySelectorAll("[data-crop]").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    panX = 0; panY = 0;
+  function removeQueueItem(e, idx) {
+    e.stopPropagation();
+    if (isUploading) return;
+    const [removed] = queue.splice(idx, 1);
+    if (removed && removed.thumbUrl) URL.revokeObjectURL(removed.thumbUrl);
+
+    if (queue.length === 0) {
+      activeIdx = -1;
+      document.getElementById("editorWrap").classList.add("hidden");
+      document.getElementById("dropzone").classList.remove("hidden");
+      return;
+    }
+    const nextIdx = Math.min(idx, queue.length - 1);
+    selectQueueItem(nextIdx);
+  }
+
+  function clearQueue() {
+    if (isUploading) return;
+    queue.forEach(item => { if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl); });
+    queue = [];
+    activeIdx = -1;
+    document.getElementById("editorWrap").classList.add("hidden");
+    document.getElementById("dropzone").classList.remove("hidden");
+    document.getElementById("upProgressWrap").classList.add("hidden");
+  }
+
+  // ==========================================
+  // PER-PHOTO EDITING CONTROLS
+  // ==========================================
+  function rotate(deg) {
+    const item = curItem();
+    if (!item) return;
+    item.rotation = (item.rotation + deg + 360) % 360;
+    item.rotCanvas = buildRotatedCanvas(item.origImg, item.rotation);
+    item.panX = 0; item.panY = 0;
+    scheduleRender();
+  }
+
+  function setCrop(ratio) {
+    const item = curItem();
+    if (!item) return;
+    item.cropRatio = ratio;
+    item.panX = 0; item.panY = 0;
+    document.querySelectorAll("[data-crop]").forEach(b => b.classList.toggle("active", b.dataset.crop === ratio));
     scheduleRender();
   }
 
   function onZoomSlider(val) {
-    zoom = Math.max(0.5, Math.min(3.0, Number(val) / 100));
+    const item = curItem();
+    if (!item) return;
+    item.zoom = Math.max(0.5, Math.min(3.0, Number(val) / 100));
+    scheduleRender();
+  }
+
+  function onFilterSlider() {
+    const item = curItem();
+    if (!item) return;
+    item.exp = Number(document.getElementById("slExp").value);
+    item.con = Number(document.getElementById("slCon").value);
+    item.sat = Number(document.getElementById("slSat").value);
     scheduleRender();
   }
 
   function centerPhoto() {
-    panX = 0; panY = 0;
+    const item = curItem();
+    if (!item) return;
+    item.panX = 0; item.panY = 0;
     scheduleRender();
   }
 
   function nudge(dx, dy) {
-    panX += dx; panY += dy;
+    const item = curItem();
+    if (!item) return;
+    item.panX += dx; item.panY += dy;
     scheduleRender();
   }
 
   function stepZoom(delta) {
-    zoom = Math.max(0.5, Math.min(3.0, zoom + delta));
-    document.getElementById("slZoom").value = Math.round(zoom * 100);
+    const item = curItem();
+    if (!item) return;
+    item.zoom = Math.max(0.5, Math.min(3.0, item.zoom + delta));
+    document.getElementById("slZoom").value = Math.round(item.zoom * 100);
     scheduleRender();
   }
 
-  function resetEdit() {
-    rotation = 0;
-    cropRatio = "orig";
-    zoom = 1.0;
-    panX = 0;
-    panY = 0;
-    document.getElementById("slZoom").value = 100;
-    document.getElementById("slExp").value = 100;
-    document.getElementById("slCon").value = 100;
-    document.getElementById("slSat").value = 100;
-    document.querySelectorAll("[data-crop]").forEach(b => b.classList.toggle("active", b.dataset.crop === "orig"));
-    rebuildRotatedCache();
-    scheduleRender();
+  function resetCurrentEdit() {
+    const item = curItem();
+    if (!item) return;
+    item.rotation = 0;
+    item.cropRatio = "orig";
+    item.zoom = 1.0;
+    item.panX = 0;
+    item.panY = 0;
+    item.exp = 100;
+    item.con = 100;
+    item.sat = 100;
+    item.rotCanvas = buildRotatedCanvas(item.origImg, 0);
+    selectQueueItem(activeIdx);
   }
 
-  function clampPan(outW, outH, drawW, drawH) {
-    // Bebas geser tapi tetap menjaga foto tidak hilang keluar layar
-    const maxOffsetX = Math.max(0.45, (drawW / 2) / outW);
-    const maxOffsetY = Math.max(0.45, (drawH / 2) / outH);
-    panX = Math.max(-maxOffsetX, Math.min(maxOffsetX, panX));
-    panY = Math.max(-maxOffsetY, Math.min(maxOffsetY, panY));
+  function applyEditsToAll() {
+    const src = curItem();
+    if (!src || queue.length <= 1) return;
+    queue.forEach(item => {
+      item.cropRatio = src.cropRatio;
+      item.exp = src.exp;
+      item.con = src.con;
+      item.sat = src.sat;
+      item.captionPos = src.captionPos;
+    });
+    alert("Pengaturan crop, exposure, contrast, saturation & posisi teks disamakan ke semua " + queue.length + " foto.");
   }
 
-  function drawEditedToCanvas(targetCanvas, maxEdge) {
-    if (!rotCanvas) return;
-    const exp = document.getElementById("slExp").value;
-    const con = document.getElementById("slCon").value;
-    const sat = document.getElementById("slSat").value;
-    document.getElementById("valZoom").textContent = Math.round(zoom * 100) + "%";
-    document.getElementById("valExp").textContent = exp + "%";
-    document.getElementById("valCon").textContent = con + "%";
-    document.getElementById("valSat").textContent = sat + "%";
+  function setCaptionPos(pos) {
+    const item = curItem();
+    if (!item) return;
+    item.captionPos = pos;
+    document.querySelectorAll("[data-pos]").forEach(b => b.classList.toggle("active", b.dataset.pos === pos));
+  }
 
-    const rotW = rotCanvas.width;
-    const rotH = rotCanvas.height;
+  function clearCaption() {
+    const item = curItem();
+    if (!item) return;
+    item.caption = "";
+    item.captionPos = "none";
+    document.getElementById("captionInput").value = "";
+    document.getElementById("charCount").textContent = "0/70";
+    document.querySelectorAll("[data-pos]").forEach(b => b.classList.toggle("active", b.dataset.pos === "none"));
+  }
+
+  function onCaptionInput(el) {
+    const item = curItem();
+    if (!item) return;
+    item.caption = el.value;
+    document.getElementById("charCount").textContent = el.value.length + "/70";
+    if (el.value.trim() && item.captionPos === "none") {
+      setCaptionPos("bottom-center");
+    }
+  }
+
+  // ==========================================
+  // CANVAS RENDERER
+  // ==========================================
+  function drawItemToCanvas(item, targetCanvas, maxEdge) {
+    if (!item || !item.rotCanvas) return;
+
+    const rotW = item.rotCanvas.width;
+    const rotH = item.rotCanvas.height;
 
     let targetRatio = rotW / rotH;
-    if (cropRatio !== "orig") {
-      const [rw, rh] = cropRatio.split(":").map(Number);
+    if (item.cropRatio !== "orig") {
+      const [rw, rh] = item.cropRatio.split(":").map(Number);
       targetRatio = rw / rh;
     }
 
@@ -448,27 +643,37 @@
     ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(0, 0, outW, outH);
 
-    // Base cover scale agar rasio crop pas di 100%
     const baseScale = Math.max(outW / rotW, outH / rotH);
-    const drawW = rotW * baseScale * zoom;
-    const drawH = rotH * baseScale * zoom;
+    const drawW = rotW * baseScale * item.zoom;
+    const drawH = rotH * baseScale * item.zoom;
 
-    clampPan(outW, outH, drawW, drawH);
+    const maxOffsetX = Math.max(0.45, (drawW / 2) / outW);
+    const maxOffsetY = Math.max(0.45, (drawH / 2) / outH);
+    item.panX = Math.max(-maxOffsetX, Math.min(maxOffsetX, item.panX));
+    item.panY = Math.max(-maxOffsetY, Math.min(maxOffsetY, item.panY));
 
-    const drawX = (outW - drawW) / 2 + panX * outW;
-    const drawY = (outH - drawH) / 2 + panY * outH;
+    const drawX = (outW - drawW) / 2 + item.panX * outW;
+    const drawY = (outH - drawH) / 2 + item.panY * outH;
 
     ctx.save();
-    ctx.filter = `brightness(${exp}%) contrast(${con}%) saturate(${sat}%)`;
-    ctx.drawImage(rotCanvas, drawX, drawY, drawW, drawH);
+    ctx.filter = `brightness(${item.exp}%) contrast(${item.con}%) saturate(${item.sat}%)`;
+    ctx.drawImage(item.rotCanvas, drawX, drawY, drawW, drawH);
     ctx.restore();
   }
 
   function scheduleRender() {
+    const item = curItem();
+    if (!item) return;
+    document.getElementById("valZoom").textContent = Math.round(item.zoom * 100) + "%";
+    document.getElementById("valExp").textContent = item.exp + "%";
+    document.getElementById("valCon").textContent = item.con + "%";
+    document.getElementById("valSat").textContent = item.sat + "%";
+
     if (rafId) return;
     rafId = requestAnimationFrame(() => {
       rafId = null;
-      drawEditedToCanvas(document.getElementById("previewCanvas"), 900);
+      const active = curItem();
+      if (active) drawItemToCanvas(active, document.getElementById("previewCanvas"), 900);
     });
   }
 
@@ -490,9 +695,9 @@
       return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
     }
 
-    // Touch Events (HP & iPad)
     wrap.addEventListener("touchstart", e => {
-      if (!rotCanvas) return;
+      const item = curItem();
+      if (!item) return;
       wrap.classList.add("interacting");
       if (e.touches.length === 1) {
         isPinching = false;
@@ -503,14 +708,15 @@
         isDragging = false;
         isPinching = true;
         pinchStartDist = getTouchDist(e.touches[0], e.touches[1]) || 1;
-        pinchStartZoom = zoom;
+        pinchStartZoom = item.zoom;
         pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
         pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       }
     }, { passive: false });
 
     wrap.addEventListener("touchmove", e => {
-      if (!rotCanvas) return;
+      const item = curItem();
+      if (!item) return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -520,19 +726,19 @@
         const dy = e.touches[0].clientY - lastY;
         lastX = e.touches[0].clientX;
         lastY = e.touches[0].clientY;
-        panX += dx / rect.width;
-        panY += dy / rect.height;
+        item.panX += dx / rect.width;
+        item.panY += dy / rect.height;
         scheduleRender();
       } else if (e.touches.length === 2 && isPinching) {
         const dist = getTouchDist(e.touches[0], e.touches[1]);
         const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
         const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
 
-        zoom = Math.max(0.5, Math.min(3.0, pinchStartZoom * (dist / pinchStartDist)));
-        document.getElementById("slZoom").value = Math.round(zoom * 100);
+        item.zoom = Math.max(0.5, Math.min(3.0, pinchStartZoom * (dist / pinchStartDist)));
+        document.getElementById("slZoom").value = Math.round(item.zoom * 100);
 
-        panX += (midX - pinchMidX) / rect.width;
-        panY += (midY - pinchMidY) / rect.height;
+        item.panX += (midX - pinchMidX) / rect.width;
+        item.panY += (midY - pinchMidY) / rect.height;
         pinchMidX = midX;
         pinchMidY = midY;
         scheduleRender();
@@ -552,20 +758,20 @@
       }
     });
 
-    // Mouse Events (Desktop / Laptop)
     wrap.addEventListener("mousedown", e => {
-      if (!rotCanvas) return;
+      if (!curItem()) return;
       isDragging = true;
       wrap.classList.add("dragging", "interacting");
       lastX = e.clientX;
       lastY = e.clientY;
     });
     window.addEventListener("mousemove", e => {
-      if (!isDragging || !rotCanvas) return;
+      const item = curItem();
+      if (!isDragging || !item) return;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      panX += (e.clientX - lastX) / rect.width;
-      panY += (e.clientY - lastY) / rect.height;
+      item.panX += (e.clientX - lastX) / rect.width;
+      item.panY += (e.clientY - lastY) / rect.height;
       lastX = e.clientX;
       lastY = e.clientY;
       scheduleRender();
@@ -575,62 +781,95 @@
       wrap.classList.remove("dragging", "interacting");
     });
 
-    // Mouse Wheel / Trackpad Pinch Zoom
     wrap.addEventListener("wheel", e => {
-      if (!rotCanvas) return;
+      const item = curItem();
+      if (!item) return;
       e.preventDefault();
       const delta = -e.deltaY * 0.0025;
-      zoom = Math.max(0.5, Math.min(3.0, zoom + delta));
-      document.getElementById("slZoom").value = Math.round(zoom * 100);
+      item.zoom = Math.max(0.5, Math.min(3.0, item.zoom + delta));
+      document.getElementById("slZoom").value = Math.round(item.zoom * 100);
       scheduleRender();
     }, { passive: false });
   })();
 
-  async function uploadPhoto() {
-    if (!rotCanvas) return;
+  // ==========================================
+  // SEQUENTIAL BATCH UPLOAD
+  // ==========================================
+  async function uploadAllPhotos() {
+    if (!queue.length || isUploading) return;
+    isUploading = true;
+
     const btn = document.getElementById("btnUpload");
+    const progWrap = document.getElementById("upProgressWrap");
+    const bar = document.getElementById("upBarFill");
     const status = document.getElementById("uploadStatus");
+    const uploader = document.getElementById("uploaderName").value.trim() || "Tim";
+
     btn.disabled = true;
-    status.textContent = "Memproses & mengunggah foto...";
+    progWrap.classList.remove("hidden");
+    renderQueueStrip();
 
-    try {
-      const exportCanvas = document.createElement("canvas");
-      drawEditedToCanvas(exportCanvas, 1920);
-      const imageBase64 = exportCanvas.toDataURL("image/jpeg", 0.85);
+    const toUpload = queue.filter(q => q.status !== "done");
+    let successCount = 0;
+    let failCount = 0;
 
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "uploadPhoto",
-          eventId,
-          imageBase64,
-          caption: captionPos === "none" ? "" : document.getElementById("captionInput").value.trim(),
-          captionPos: captionPos,
-          uploader: document.getElementById("uploaderName").value.trim() || "Tim"
-        })
-      }).then(r => r.json());
-
-      if (res.ok) {
-        status.textContent = "Berhasil! Foto akan segera tampil di layar.";
-        document.getElementById("captionInput").value = "";
-        document.getElementById("charCount").textContent = "0/70";
-        document.getElementById("fileInput").value = "";
-        origImg = null;
-        rotCanvas = null;
-        setTimeout(() => {
-          document.getElementById("editorWrap").classList.add("hidden");
-          document.getElementById("dropzone").classList.remove("hidden");
-          status.textContent = "";
-          refreshUploaded();
-        }, 1200);
-      } else {
-        status.textContent = "Gagal: " + res.error;
+    for (let i = 0; i < toUpload.length; i++) {
+      const item = toUpload[i];
+      const qIndex = queue.indexOf(item);
+      if (qIndex !== -1) {
+        activeIdx = qIndex;
+        renderQueueStrip();
       }
-    } catch (err) {
-      status.textContent = "Koneksi bermasalah. Coba lagi.";
-    } finally {
-      btn.disabled = false;
+
+      status.textContent = `Mengunggah foto ${i + 1} dari ${toUpload.length}...`;
+      bar.style.width = `${Math.round((i / toUpload.length) * 100)}%`;
+
+      try {
+        const exportCanvas = document.createElement("canvas");
+        drawItemToCanvas(item, exportCanvas, 1920);
+        const imageBase64 = exportCanvas.toDataURL("image/jpeg", 0.85);
+
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "uploadPhoto",
+            eventId,
+            imageBase64,
+            caption: item.captionPos === "none" ? "" : item.caption.trim(),
+            captionPos: item.captionPos,
+            uploader
+          })
+        }).then(r => r.json());
+
+        if (res.ok) {
+          item.status = "done";
+          successCount++;
+        } else {
+          item.status = "error";
+          failCount++;
+        }
+      } catch (err) {
+        item.status = "error";
+        failCount++;
+      }
+
+      renderQueueStrip();
+      bar.style.width = `${Math.round(((i + 1) / toUpload.length) * 100)}%`;
+    }
+
+    isUploading = false;
+    btn.disabled = false;
+
+    if (failCount === 0) {
+      status.textContent = `Berhasil! ${successCount} foto masuk ke Live Slideshow.`;
+      setTimeout(() => {
+        clearQueue();
+        refreshUploaded();
+      }, 1300);
+    } else {
+      status.textContent = `${successCount} berhasil, ${failCount} gagal. Tap tombol Kirim lagi untuk mengulang yang gagal.`;
+      renderQueueStrip();
     }
   }
 
