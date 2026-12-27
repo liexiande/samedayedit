@@ -1869,14 +1869,39 @@
         error: e => { encoderError = e; console.error("VideoEncoder error:", e); }
       });
 
-      encoder.configure({
-        codec: "avc1.640028",
-        width: W,
-        height: H,
-        bitrate: totalSlides > 100 ? 4_000_000 : 5_500_000,
-        framerate: FPS,
-        hardwareAcceleration: "prefer-hardware"
-      });
+      const targetBitrate = totalSlides > 100 ? 4_000_000 : 5_500_000;
+      const candidateConfigs = [
+        { codec: "avc1.640028", hardwareAcceleration: "no-preference" },
+        { codec: "avc1.4d002a", hardwareAcceleration: "no-preference" },
+        { codec: "avc1.42002a", hardwareAcceleration: "no-preference" },
+        { codec: "avc1.640028", hardwareAcceleration: "prefer-software" },
+        { codec: "avc1.42001f", hardwareAcceleration: "prefer-software" }
+      ];
+
+      let chosenConfig = null;
+      for (const c of candidateConfigs) {
+        const testCfg = {
+          codec: c.codec,
+          width: W,
+          height: H,
+          bitrate: targetBitrate,
+          framerate: FPS,
+          hardwareAcceleration: c.hardwareAcceleration
+        };
+        try {
+          const support = await VideoEncoder.isConfigSupported(testCfg);
+          if (support && support.supported) {
+            chosenConfig = testCfg;
+            break;
+          }
+        } catch (e) {}
+      }
+
+      if (!chosenConfig) {
+        throw new Error("Browser tidak mendukung konfigurasi H.264 untuk resolusi " + W + "x" + H + ".");
+      }
+
+      encoder.configure(chosenConfig);
 
       async function loadSlideItem(item) {
         if (item.slideType === "text" || !item.fileId) {
