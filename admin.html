@@ -508,9 +508,16 @@
             <p style="font-size:13px; color:var(--muted);">
               Menggabungkan seluruh slide (foto &amp; slide teks) berstatus <b>Tampil</b> sesuai urutan aktif, tema, animasi teks, dan rasio video pilihan Anda.
             </p>
-            <div id="exportProgressWrap" class="hidden">
-              <div class="progress-bar"><div class="progress-fill" id="exportBar"></div></div>
-              <div class="status-text" id="exportStatus">Mempersiapkan...</div>
+            <div id="exportProgressWrap" class="hidden" style="margin-top:14px; padding:14px; background:#f8f7f5; border:1px solid var(--border); border-radius:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+                <span id="exportStage" style="font-size:12px; font-weight:600; color:var(--text);">Mempersiapkan...</span>
+                <span id="exportPct" style="font-size:12px; font-weight:700; color:var(--text);">0%</span>
+              </div>
+              <div class="progress-bar" style="margin-top:0; height:10px;"><div class="progress-fill" id="exportBar"></div></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
+                <div class="status-text" id="exportStatus" style="margin-top:0;">Menghitung total slide...</div>
+                <button type="button" class="btn btn-danger btn-sm" id="btnCancelExport" onclick="cancelExportMP4()">Batal Export</button>
+              </div>
             </div>
           </div>
 
@@ -1792,6 +1799,21 @@
     "9:16": { W: 1080, H: 1920, label: "IGStory" }
   };
 
+  let exportCancelled = false;
+
+  function cancelExportMP4() {
+    exportCancelled = true;
+    const status = document.getElementById("exportStatus");
+    if (status) status.textContent = "Membatalkan proses export...";
+  }
+
+  function formatEta(sec) {
+    if (!isFinite(sec) || sec < 0) return "";
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return m > 0 ? `${m}m ${s}d` : `${s}d`;
+  }
+
   async function exportSlideshowMP4() {
     const visibleSlides = currentPhotos.filter(p => p.visible);
     if (!visibleSlides.length) return alert("Tidak ada slide berstatus tampil untuk di-export.");
@@ -1803,45 +1825,30 @@
     const ratioKey = document.getElementById("exportRatio").value || "16:9";
     const dims = EXPORT_SIZES[ratioKey] || EXPORT_SIZES["16:9"];
     const btn = document.getElementById("btnExport");
+    const btnCancel = document.getElementById("btnCancelExport");
     const wrap = document.getElementById("exportProgressWrap");
     const bar = document.getElementById("exportBar");
+    const stageEl = document.getElementById("exportStage");
+    const pctEl = document.getElementById("exportPct");
     const status = document.getElementById("exportStatus");
 
+    exportCancelled = false;
     btn.disabled = true;
+    if (btnCancel) btnCancel.disabled = false;
     wrap.classList.remove("hidden");
+    bar.style.width = "0%";
+    pctEl.textContent = "0%";
+    stageEl.textContent = `Memulai render ${visibleSlides.length} slide (${ratioKey})...`;
+    status.textContent = "Menyiapkan encoder video...";
 
+    let encoder = null;
     try {
-      const loadedSlides = [];
-      for (let i = 0; i < visibleSlides.length; i++) {
-        const item = visibleSlides[i];
-        status.textContent = `Mempersiapkan slide ${i + 1} dari ${visibleSlides.length}...`;
-        bar.style.width = `${Math.round(((i + 1) / visibleSlides.length) * 40)}%`;
-
-        if (item.slideType === "text" || !item.fileId) {
-          loadedSlides.push({
-            slideType: "text",
-            caption: item.caption || "",
-            subtitle: item.subtitle || ""
-          });
-        } else {
-          const res = await api({ action: "getImageBase64", fileId: item.fileId });
-          if (res.ok) {
-            const img = await loadImage(res.dataUrl);
-            loadedSlides.push({
-              slideType: "photo",
-              img,
-              caption: item.caption || "",
-              captionPos: item.captionPos || "bottom-center"
-            });
-          }
-        }
-      }
-
       const W = dims.W, H = dims.H, FPS = 24;
       const slideSec = Math.max(2, Number(ev.slideDuration) || 4);
       const framesPerSlide = slideSec * FPS;
       const fadeFrames = Math.round(0.95 * FPS);
-      const totalFrames = loadedSlides.length * framesPerSlide;
+      const totalSlides = visibleSlides.length;
+      const totalFrames = totalSlides * framesPerSlide;
 
       const canvas = document.createElement("canvas");
       canvas.width = W; canvas.height = H;
@@ -1852,37 +1859,75 @@
       const muxer = new Mp4Muxer.Muxer({
         target: new Mp4Muxer.ArrayBufferTarget(),
         video: { codec: "avc", width: W, height: H },
-        fastStart: "in-memory"
+        // Hindari penggandaan RAM saat slide sangat banyak (>60 slide)
+        fastStart: totalSlides <= 60 ? "in-memory" : false
       });
 
-      const encoder = new VideoEncoder({
+      let encoderError = null;
+      encoder = new VideoEncoder({
         output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
-        error: e => console.error(e)
+        error: e => { encoderError = e; console.error("VideoEncoder error:", e); }
       });
 
       encoder.configure({
         codec: "avc1.640028",
         width: W,
         height: H,
-        bitrate: 6_500_000,
-        framerate: FPS
+        bitrate: totalSlides > 100 ? 4_000_000 : 5_500_000,
+        framerate: FPS,
+        hardwareAcceleration: "prefer-hardware"
       });
 
+      async function loadSlideItem(item) {
+        if (item.slideType === "text" || !item.fileId) {
+          return {
+            slideType: "text",
+            caption: item.caption || "",
+            subtitle: item.subtitle || ""
+          };
+        }
+        const res = await api({ action: "getImageBase64", fileId: item.fileId });
+        if (!res.ok) return null;
+        const img = await loadImage(res.dataUrl);
+        return {
+          slideType: "photo",
+          img,
+          caption: item.caption || "",
+          captionPos: item.captionPos || "bottom-center"
+        };
+      }
+
+      const startTime = performance.now();
       let frameIndex = 0;
-      for (let s = 0; s < loadedSlides.length; s++) {
-        const slide = loadedSlides[s];
-        const prevSlide = s > 0 ? loadedSlides[s - 1] : null;
+      let prevSlide = null;
+
+      // Stream 1 per 1 (hemat RAM meski 200+ slide)
+      for (let s = 0; s < totalSlides; s++) {
+        if (exportCancelled) throw new Error("Export dibatalkan oleh pengguna.");
+        if (encoderError) throw encoderError;
+
+        stageEl.textContent = `Slide ${s + 1} / ${totalSlides} — Mengunduh & merender...`;
+        const slide = await loadSlideItem(visibleSlides[s]);
+        if (!slide) continue;
 
         for (let f = 0; f < framesPerSlide; f++) {
+          if (exportCancelled) throw new Error("Export dibatalkan oleh pengguna.");
+          if (encoderError) throw encoderError;
+
+          // Backpressure: tunggu antrean encoder turun agar tidak hang saat flush()
+          while (encoder.encodeQueueSize > 6) {
+            await new Promise(r => setTimeout(r, 15));
+            if (exportCancelled) throw new Error("Export dibatalkan oleh pengguna.");
+            if (encoderError) throw encoderError;
+          }
+
           ctx.fillStyle = pal.bg;
           ctx.fillRect(0, 0, W, H);
 
           const progress = f / framesPerSlide;
-          // Smoothstep easing untuk transisi fade yang lebih lembut
           const tFade = f < fadeFrames ? (f / fadeFrames) : 1;
           const alpha = tFade * tFade * (3 - 2 * tFade);
 
-          // Crossfade dari slide foto sebelumnya
           if (prevSlide && prevSlide.slideType === "photo" && f < fadeFrames) {
             ctx.save();
             ctx.globalAlpha = 1 - alpha;
@@ -1918,7 +1963,6 @@
             }
           }
 
-          // Footer permanen
           const footerSize = W <= 1080 ? 17 : 19;
           ctx.save();
           ctx.font = `400 ${footerSize}px "Inter", sans-serif`;
@@ -1932,33 +1976,58 @@
           frame.close();
           frameIndex++;
 
-          if (frameIndex % 12 === 0) {
-            const pct = 40 + Math.round((frameIndex / totalFrames) * 58);
+          if (frameIndex % 12 === 0 || f === framesPerSlide - 1) {
+            const pct = Math.min(97, Math.round((frameIndex / totalFrames) * 97));
+            const elapsedSec = (performance.now() - startTime) / 1000;
+            const estTotalSec = frameIndex > 24 ? (elapsedSec / frameIndex) * totalFrames : 0;
+            const etaSec = Math.max(0, estTotalSec - elapsedSec);
+
             bar.style.width = `${pct}%`;
-            status.textContent = `Merender video ${ratioKey}... ${pct}%`;
+            pctEl.textContent = `${pct}%`;
+            status.textContent = `Slide ${s + 1}/${totalSlides} • Frame ${frameIndex.toLocaleString()}/${totalFrames.toLocaleString()}${etaSec > 1 ? ' • Sisa ~' + formatEta(etaSec) : ''}`;
             await new Promise(r => setTimeout(r, 0));
           }
         }
+
+        // Bebaskan memori slide sebelum-sebelumnya
+        if (prevSlide && prevSlide.img) prevSlide.img.src = "";
+        prevSlide = slide;
       }
 
-      status.textContent = "Finalisasi file slideshow.mp4...";
+      if (btnCancel) btnCancel.disabled = true;
+      stageEl.textContent = "Finalisasi & menyusun file MP4...";
+      bar.style.width = "98%";
+      pctEl.textContent = "98%";
+      status.textContent = "Menyelesaikan antrean encoder...";
+
       await encoder.flush();
+      encoder.close();
+      encoder = null;
+
       muxer.finalize();
 
       const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+      const sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `slideshow-${ev.coupleName.replace(/[^a-zA-Z0-9]/g, "_")}-${dims.label}.mp4`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
 
       bar.style.width = "100%";
-      status.textContent = `Selesai! Video ${ratioKey} berhasil diunduh.`;
+      pctEl.textContent = "100%";
+      stageEl.textContent = "Export Selesai!";
+      status.textContent = `Berhasil mengunduh video ${ratioKey} (${sizeMB} MB).`;
     } catch (err) {
-      status.textContent = "Gagal merender: " + err.message;
+      if (encoder) {
+        try { encoder.close(); } catch (e) {}
+      }
+      stageEl.textContent = exportCancelled ? "Export Dibatalkan" : "Export Gagal";
+      status.textContent = err.message || "Terjadi kesalahan saat merender.";
     } finally {
       btn.disabled = false;
+      if (btnCancel) btnCancel.disabled = false;
     }
   }
 
