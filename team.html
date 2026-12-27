@@ -66,6 +66,17 @@
       cursor:grab;
     }
     .preview-wrap.dragging { cursor:grabbing; }
+    .grid-guide {
+      position:absolute; inset:0; pointer-events:none;
+      opacity:0; transition:opacity 0.2s ease;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px);
+      background-size: 33.333% 33.333%;
+      background-position: -1px -1px;
+    }
+    .preview-wrap.interacting .grid-guide { opacity:1; }
+    .nudge-bar { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
     canvas { max-width:100%; max-height:400px; display:block; touch-action:none; }
     .gesture-hint {
       text-align:center;
@@ -86,6 +97,11 @@
     .btn-submit { width:100%; padding:14px; background:var(--accent); color:#111; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; margin-top:8px; }
     .btn-submit:disabled { opacity:0.5; cursor:not-allowed; }
     .char-count { text-align:right; font-size:11px; color:var(--muted); margin-top:4px; }
+    .pos-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:6px; margin-bottom:10px; }
+    .pos-btn { background:#262626; border:1px solid var(--border); color:var(--muted); padding:8px 6px; border-radius:8px; font-size:11px; cursor:pointer; text-align:center; transition:0.15s; }
+    .pos-btn.active { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+    .caption-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .caption-head label { margin-bottom:0; }
 
     /* Gallery Tab */
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -127,8 +143,17 @@
           <div id="editorWrap" class="hidden">
             <div class="preview-wrap" id="previewWrap">
               <canvas id="previewCanvas"></canvas>
+              <div class="grid-guide"></div>
             </div>
-            <div class="gesture-hint">Geser 1 jari untuk atur posisi &bull; Cubit 2 jari (pinch) atau slider untuk zoom</div>
+            <div class="gesture-hint">Geser 1 jari untuk atur posisi &bull; Pinch 2 jari atau slider untuk zoom</div>
+            <div class="nudge-bar">
+              <button class="chip" onclick="nudge(0, -0.04)" title="Geser Atas">↑</button>
+              <button class="chip" onclick="nudge(0, 0.04)" title="Geser Bawah">↓</button>
+              <button class="chip" onclick="nudge(-0.04, 0)" title="Geser Kiri">←</button>
+              <button class="chip" onclick="nudge(0.04, 0)" title="Geser Kanan">→</button>
+              <button class="chip" onclick="stepZoom(-0.15)" title="Zoom Out">－</button>
+              <button class="chip" onclick="stepZoom(0.15)" title="Zoom In">＋</button>
+            </div>
 
             <label>Rotate &amp; Rasio Crop</label>
             <div class="tool-row">
@@ -164,10 +189,27 @@
               <button class="chip" onclick="document.getElementById('fileInput').click()">Ganti Foto</button>
             </div>
 
-            <label>Teks Singkat di Layar (Opsional)</label>
+            <div class="caption-head">
+              <label>Teks Singkat di Layar (Opsional)</label>
+              <button type="button" class="chip" style="padding:4px 10px; font-size:11px;" onclick="clearCaption()">Kosongkan</button>
+            </div>
             <input type="text" id="captionInput" maxlength="70" placeholder="Mis. First Look — Morning Prep"
-              oninput="document.getElementById('charCount').textContent = this.value.length + '/70'" />
+              oninput="onCaptionInput(this)" />
             <div class="char-count" id="charCount">0/70</div>
+
+            <label style="margin-top:8px;">Posisi Teks di Layar</label>
+            <div class="pos-grid" id="posGrid">
+              <button type="button" class="pos-btn" data-pos="top-left" onclick="setCaptionPos('top-left', this)">Atas Kiri</button>
+              <button type="button" class="pos-btn" data-pos="top-center" onclick="setCaptionPos('top-center', this)">Atas Tengah</button>
+              <button type="button" class="pos-btn" data-pos="top-right" onclick="setCaptionPos('top-right', this)">Atas Kanan</button>
+              <button type="button" class="pos-btn" data-pos="middle-left" onclick="setCaptionPos('middle-left', this)">Tengah Kiri</button>
+              <button type="button" class="pos-btn" data-pos="center" onclick="setCaptionPos('center', this)">Center</button>
+              <button type="button" class="pos-btn" data-pos="middle-right" onclick="setCaptionPos('middle-right', this)">Tengah Kanan</button>
+              <button type="button" class="pos-btn" data-pos="bottom-left" onclick="setCaptionPos('bottom-left', this)">Bawah Kiri</button>
+              <button type="button" class="pos-btn active" data-pos="bottom-center" onclick="setCaptionPos('bottom-center', this)">Bawah Tengah</button>
+              <button type="button" class="pos-btn" data-pos="bottom-right" onclick="setCaptionPos('bottom-right', this)">Bawah Kanan</button>
+            </div>
+            <button type="button" class="pos-btn" data-pos="none" style="width:100%; margin-bottom:14px;" onclick="clearCaption()">Kosongkan / Tanpa Teks</button>
 
             <button class="btn-submit" id="btnUpload" onclick="uploadPhoto()">Kirim ke Live Slideshow</button>
             <p id="uploadStatus" style="text-align:center; font-size:12px; color:var(--muted); margin-top:10px;"></p>
@@ -194,11 +236,30 @@
   let panX = 0;         // normalized (-0.5 to 0.5)
   let panY = 0;
   let rafId = null;
+  let captionPos = "bottom-center";
 
   document.getElementById("uploaderName").value = localStorage.getItem("lxd_uploader") || "";
   document.getElementById("uploaderName").addEventListener("input", e => {
     localStorage.setItem("lxd_uploader", e.target.value);
   });
+
+  function setCaptionPos(pos, btn) {
+    captionPos = pos;
+    document.querySelectorAll("[data-pos]").forEach(b => b.classList.toggle("active", b.dataset.pos === pos));
+  }
+
+  function clearCaption() {
+    document.getElementById("captionInput").value = "";
+    document.getElementById("charCount").textContent = "0/70";
+    setCaptionPos("none");
+  }
+
+  function onCaptionInput(el) {
+    document.getElementById("charCount").textContent = el.value.length + "/70";
+    if (el.value.trim() && captionPos === "none") {
+      setCaptionPos("bottom-center");
+    }
+  }
 
   async function init() {
     if (!eventId) {
@@ -317,6 +378,17 @@
     scheduleRender();
   }
 
+  function nudge(dx, dy) {
+    panX += dx; panY += dy;
+    scheduleRender();
+  }
+
+  function stepZoom(delta) {
+    zoom = Math.max(0.5, Math.min(3.0, zoom + delta));
+    document.getElementById("slZoom").value = Math.round(zoom * 100);
+    scheduleRender();
+  }
+
   function resetEdit() {
     rotation = 0;
     cropRatio = "orig";
@@ -421,6 +493,7 @@
     // Touch Events (HP & iPad)
     wrap.addEventListener("touchstart", e => {
       if (!rotCanvas) return;
+      wrap.classList.add("interacting");
       if (e.touches.length === 1) {
         isPinching = false;
         isDragging = true;
@@ -470,6 +543,7 @@
       if (e.touches.length === 0) {
         isDragging = false;
         isPinching = false;
+        wrap.classList.remove("interacting");
       } else if (e.touches.length === 1) {
         isPinching = false;
         isDragging = true;
@@ -482,7 +556,7 @@
     wrap.addEventListener("mousedown", e => {
       if (!rotCanvas) return;
       isDragging = true;
-      wrap.classList.add("dragging");
+      wrap.classList.add("dragging", "interacting");
       lastX = e.clientX;
       lastY = e.clientY;
     });
@@ -498,7 +572,7 @@
     });
     window.addEventListener("mouseup", () => {
       isDragging = false;
-      wrap.classList.remove("dragging");
+      wrap.classList.remove("dragging", "interacting");
     });
 
     // Mouse Wheel / Trackpad Pinch Zoom
@@ -531,7 +605,8 @@
           action: "uploadPhoto",
           eventId,
           imageBase64,
-          caption: document.getElementById("captionInput").value.trim(),
+          caption: captionPos === "none" ? "" : document.getElementById("captionInput").value.trim(),
+          captionPos: captionPos,
           uploader: document.getElementById("uploaderName").value.trim() || "Tim"
         })
       }).then(r => r.json());
