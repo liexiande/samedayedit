@@ -75,7 +75,7 @@
     .btn-outline.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-danger { background: #fff; border-color: #f0d0d0; color: var(--danger); }
     .btn-danger:hover { background: #fdf2f2; }
-    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
 
     /* Event List */
     .event-item { padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.15s; background: #fff; }
@@ -105,15 +105,45 @@
     .link-row input { font-size: 12px; background: #faf9f7; color: var(--muted); }
 
     /* Photos Grid */
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
     .photo-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
     .photo-card.is-hidden { opacity: 0.55; }
     .photo-thumb { aspect-ratio: 4/3; background: #eee; position: relative; overflow: hidden; }
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .photo-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 99px; }
     .photo-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .photo-actions { display: flex; gap: 6px; margin-top: auto; }
-    .photo-actions button { flex: 1; }
+    .photo-actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; }
+    .photo-actions button { flex: 1; min-width: 70px; }
+
+    /* Modal Edit Komposisi Foto */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,15,15,0.72);
+      z-index: 100; display: flex; align-items: center; justify-content: center;
+      padding: 16px; backdrop-filter: blur(4px);
+    }
+    .modal-card {
+      background: #1a1a1a; color: #f5f4f0; border: 1px solid #303030;
+      border-radius: 14px; width: 100%; max-width: 560px; max-height: 92vh;
+      overflow-y: auto; padding: 20px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-header h3 { font-size: 16px; font-weight: 600; }
+    .modal-close { background: none; border: none; color: #aaa; font-size: 22px; cursor: pointer; line-height: 1; }
+    .edit-preview-wrap {
+      background: #0a0a0a; border: 1px solid #2c2c2c; border-radius: 10px;
+      min-height: 240px; max-height: 360px; display: flex; align-items: center;
+      justify-content: center; overflow: hidden; touch-action: none;
+      user-select: none; -webkit-user-select: none; cursor: grab; margin-bottom: 8px;
+    }
+    .edit-preview-wrap.dragging { cursor: grabbing; }
+    .edit-preview-wrap canvas { max-width: 100%; max-height: 350px; display: block; touch-action: none; }
+    .edit-hint { text-align: center; font-size: 11px; color: #9a9790; margin-bottom: 14px; }
+    .chip-dark { background: #282828; border: 1px solid #3a3a3a; color: #f5f4f0; padding: 6px 11px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .chip-dark.active { background: #f5f4f0; color: #111; border-color: #f5f4f0; }
+    .edit-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .slider-dark { margin-bottom: 10px; }
+    .slider-dark-head { display: flex; justify-content: space-between; font-size: 12px; color: #b5b2ab; margin-bottom: 3px; }
+    .slider-dark input[type="range"] { width: 100%; accent-color: #f5f4f0; }
 
     /* User Management Table */
     .users-wrap { max-width: 960px; margin: 28px auto; padding: 0 20px; }
@@ -338,6 +368,66 @@
     </div>
   </div>
 
+  <!-- MODAL EDIT KOMPOSISI FOTO (ADMIN) -->
+  <div id="photoEditModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Komposisi Foto</h3>
+        <button class="modal-close" onclick="closePhotoEditor()">&times;</button>
+      </div>
+
+      <div id="edLoading" style="text-align:center; padding:48px 16px; color:#9a9790; font-size:13px;">
+        Memuat foto resolusi penuh...
+      </div>
+
+      <div id="edBody" class="hidden">
+        <div class="edit-preview-wrap" id="edPreviewWrap">
+          <canvas id="edCanvas"></canvas>
+        </div>
+        <div class="edit-hint">Geser (drag) untuk atur posisi &bull; Pinch 2 jari / scroll mouse untuk zoom</div>
+
+        <div class="edit-row">
+          <button class="chip-dark" onclick="edRotate(-90)">↺ -90°</button>
+          <button class="chip-dark" onclick="edRotate(90)">↻ +90°</button>
+          <button class="chip-dark active" data-edcrop="orig" onclick="edSetCrop('orig', this)">Asli</button>
+          <button class="chip-dark" data-edcrop="16:9" onclick="edSetCrop('16:9', this)">16:9</button>
+          <button class="chip-dark" data-edcrop="3:2" onclick="edSetCrop('3:2', this)">3:2</button>
+          <button class="chip-dark" data-edcrop="4:5" onclick="edSetCrop('4:5', this)">4:5</button>
+          <button class="chip-dark" data-edcrop="1:1" onclick="edSetCrop('1:1', this)">1:1</button>
+        </div>
+
+        <div class="slider-dark">
+          <div class="slider-dark-head"><span>Zoom Komposisi</span><span id="edValZoom">100%</span></div>
+          <input type="range" id="edZoom" min="50" max="300" value="100" oninput="edOnZoom(this.value)" />
+        </div>
+        <div class="slider-dark">
+          <div class="slider-dark-head"><span>Exposure</span><span id="edValExp">100%</span></div>
+          <input type="range" id="edExp" min="60" max="150" value="100" oninput="edScheduleRender()" />
+        </div>
+        <div class="slider-dark">
+          <div class="slider-dark-head"><span>Contrast</span><span id="edValCon">100%</span></div>
+          <input type="range" id="edCon" min="60" max="150" value="100" oninput="edScheduleRender()" />
+        </div>
+        <div class="slider-dark">
+          <div class="slider-dark-head"><span>Saturation</span><span id="edValSat">100%</span></div>
+          <input type="range" id="edSat" min="0" max="160" value="100" oninput="edScheduleRender()" />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px;">
+            <button class="chip-dark" onclick="edCenter()">Tengahkan</button>
+            <button class="chip-dark" onclick="edReset()">Reset</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="chip-dark" onclick="closePhotoEditor()">Batal</button>
+            <button class="btn btn-primary btn-sm" id="btnSavePhotoEdit" style="background:#f5f4f0; color:#111;" onclick="savePhotoComposition()">Simpan Komposisi</button>
+          </div>
+        </div>
+        <p id="edStatus" style="text-align:center; font-size:12px; color:#b5b2ab; margin-top:10px;"></p>
+      </div>
+    </div>
+  </div>
+
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbxb6Hmb-d0dIFUQ6OELXjKDi42B5wZB4KgrrafYdzf5ul_ZGMGPJbmThYUQ9oDIvHcf/exec";
 
@@ -488,7 +578,6 @@
     });
 
     if (res.ok) {
-      // Jika mengedit akun sendiri, perbarui sessionStorage agar tidak ter-logout
       if (editingUserId && editingUserId === auth.userId) {
         auth.username = newUsername;
         auth.role = newRole;
@@ -647,6 +736,7 @@
           <input type="text" value="${escapeHtml(p.caption)}" placeholder="Tanpa teks..." maxlength="80"
             onchange="updateCaption('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px;" />
           <div class="photo-actions">
+            <button class="btn btn-outline btn-sm" onclick="openPhotoEditor('${p.photoId}', '${p.fileId}')">Edit Foto</button>
             <button class="btn btn-outline btn-sm" onclick="toggleVisible('${p.photoId}', ${!p.visible})">
               ${p.visible ? 'Sembunyikan' : 'Tampilkan'}
             </button>
@@ -672,6 +762,261 @@
     loadEventPhotos(currentEventId);
   }
 
+  // ==========================================
+  // EDITOR KOMPOSISI FOTO DI ADMIN (PAN + PINCH ZOOM)
+  // ==========================================
+  let edPhotoId = null;
+  let edOrigImg = null;
+  let edRotCanvas = null;
+  let edRotation = 0;
+  let edCropRatio = "orig";
+  let edZoomVal = 1.0;
+  let edPanX = 0;
+  let edPanY = 0;
+  let edRaf = null;
+
+  async function openPhotoEditor(photoId, fileId) {
+    edPhotoId = photoId;
+    document.getElementById("photoEditModal").classList.remove("hidden");
+    document.getElementById("edLoading").classList.remove("hidden");
+    document.getElementById("edLoading").textContent = "Memuat foto resolusi penuh...";
+    document.getElementById("edBody").classList.add("hidden");
+    document.getElementById("edStatus").textContent = "";
+
+    try {
+      const res = await api({ action: "getImageBase64", fileId });
+      if (!res.ok) throw new Error(res.error || "Gagal memuat foto.");
+      edOrigImg = await loadImage(res.dataUrl);
+      edReset();
+      document.getElementById("edLoading").classList.add("hidden");
+      document.getElementById("edBody").classList.remove("hidden");
+    } catch (err) {
+      document.getElementById("edLoading").textContent = "Error: " + err.message;
+    }
+  }
+
+  function closePhotoEditor() {
+    document.getElementById("photoEditModal").classList.add("hidden");
+    edPhotoId = null;
+    edOrigImg = null;
+    edRotCanvas = null;
+  }
+
+  function edRebuildCache() {
+    if (!edOrigImg) return;
+    const swapped = edRotation === 90 || edRotation === 270;
+    const rw = swapped ? edOrigImg.height : edOrigImg.width;
+    const rh = swapped ? edOrigImg.width : edOrigImg.height;
+    const c = document.createElement("canvas");
+    c.width = rw; c.height = rh;
+    const ctx = c.getContext("2d");
+    ctx.translate(rw / 2, rh / 2);
+    ctx.rotate((edRotation * Math.PI) / 180);
+    ctx.drawImage(edOrigImg, -edOrigImg.width / 2, -edOrigImg.height / 2);
+    edRotCanvas = c;
+  }
+
+  function edRotate(deg) {
+    edRotation = (edRotation + deg + 360) % 360;
+    edRebuildCache();
+    edPanX = 0; edPanY = 0;
+    edScheduleRender();
+  }
+
+  function edSetCrop(ratio, btn) {
+    edCropRatio = ratio;
+    document.querySelectorAll("[data-edcrop]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    edPanX = 0; edPanY = 0;
+    edScheduleRender();
+  }
+
+  function edOnZoom(val) {
+    edZoomVal = Math.max(0.5, Math.min(3.0, Number(val) / 100));
+    edScheduleRender();
+  }
+
+  function edCenter() {
+    edPanX = 0; edPanY = 0;
+    edScheduleRender();
+  }
+
+  function edReset() {
+    edRotation = 0;
+    edCropRatio = "orig";
+    edZoomVal = 1.0;
+    edPanX = 0; edPanY = 0;
+    document.getElementById("edZoom").value = 100;
+    document.getElementById("edExp").value = 100;
+    document.getElementById("edCon").value = 100;
+    document.getElementById("edSat").value = 100;
+    document.querySelectorAll("[data-edcrop]").forEach(b => b.classList.toggle("active", b.dataset.edcrop === "orig"));
+    edRebuildCache();
+    edScheduleRender();
+  }
+
+  function edDrawToCanvas(targetCanvas, maxEdge) {
+    if (!edRotCanvas) return;
+    const exp = document.getElementById("edExp").value;
+    const con = document.getElementById("edCon").value;
+    const sat = document.getElementById("edSat").value;
+    document.getElementById("edValZoom").textContent = Math.round(edZoomVal * 100) + "%";
+    document.getElementById("edValExp").textContent = exp + "%";
+    document.getElementById("edValCon").textContent = con + "%";
+    document.getElementById("edValSat").textContent = sat + "%";
+
+    const rw = edRotCanvas.width, rh = edRotCanvas.height;
+    let ratio = rw / rh;
+    if (edCropRatio !== "orig") {
+      const [cw, ch] = edCropRatio.split(":").map(Number);
+      ratio = cw / ch;
+    }
+
+    const capEdge = Math.min(maxEdge, Math.max(rw, rh, maxEdge === 900 ? 600 : 1200));
+    let outW, outH;
+    if (ratio >= 1) {
+      outW = capEdge; outH = Math.round(capEdge / ratio);
+    } else {
+      outH = capEdge; outW = Math.round(capEdge * ratio);
+    }
+
+    targetCanvas.width = outW; targetCanvas.height = outH;
+    const ctx = targetCanvas.getContext("2d");
+    ctx.fillStyle = "#0a0a0a";
+    ctx.fillRect(0, 0, outW, outH);
+
+    const baseScale = Math.max(outW / rw, outH / rh);
+    const drawW = rw * baseScale * edZoomVal;
+    const drawH = rh * baseScale * edZoomVal;
+
+    const maxOffsetX = Math.max(0.45, (drawW / 2) / outW);
+    const maxOffsetY = Math.max(0.45, (drawH / 2) / outH);
+    edPanX = Math.max(-maxOffsetX, Math.min(maxOffsetX, edPanX));
+    edPanY = Math.max(-maxOffsetY, Math.min(maxOffsetY, edPanY));
+
+    const dx = (outW - drawW) / 2 + edPanX * outW;
+    const dy = (outH - drawH) / 2 + edPanY * outH;
+
+    ctx.save();
+    ctx.filter = `brightness(${exp}%) contrast(${con}%) saturate(${sat}%)`;
+    ctx.drawImage(edRotCanvas, dx, dy, drawW, drawH);
+    ctx.restore();
+  }
+
+  function edScheduleRender() {
+    if (edRaf) return;
+    edRaf = requestAnimationFrame(() => {
+      edRaf = null;
+      edDrawToCanvas(document.getElementById("edCanvas"), 900);
+    });
+  }
+
+  (function bindAdminEditorGestures() {
+    const wrap = document.getElementById("edPreviewWrap");
+    const canvas = document.getElementById("edCanvas");
+
+    let dragging = false, lx = 0, ly = 0;
+    let pinching = false, pDist = 0, pZoom = 1, pmx = 0, pmy = 0;
+
+    function dist2(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
+
+    wrap.addEventListener("touchstart", e => {
+      if (!edRotCanvas) return;
+      if (e.touches.length === 1) {
+        pinching = false; dragging = true;
+        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        dragging = false; pinching = true;
+        pDist = dist2(e.touches[0], e.touches[1]) || 1;
+        pZoom = edZoomVal;
+        pmx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        pmy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      }
+    }, { passive: false });
+
+    wrap.addEventListener("touchmove", e => {
+      if (!edRotCanvas) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (e.touches.length === 1 && dragging && !pinching) {
+        edPanX += (e.touches[0].clientX - lx) / rect.width;
+        edPanY += (e.touches[0].clientY - ly) / rect.height;
+        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+        edScheduleRender();
+      } else if (e.touches.length === 2 && pinching) {
+        const d = dist2(e.touches[0], e.touches[1]);
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        edZoomVal = Math.max(0.5, Math.min(3.0, pZoom * (d / pDist)));
+        document.getElementById("edZoom").value = Math.round(edZoomVal * 100);
+        edPanX += (mx - pmx) / rect.width;
+        edPanY += (my - pmy) / rect.height;
+        pmx = mx; pmy = my;
+        edScheduleRender();
+      }
+    }, { passive: false });
+
+    wrap.addEventListener("touchend", e => {
+      if (e.touches.length === 0) { dragging = false; pinching = false; }
+      else if (e.touches.length === 1) {
+        pinching = false; dragging = true;
+        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      }
+    });
+
+    wrap.addEventListener("mousedown", e => {
+      if (!edRotCanvas) return;
+      dragging = true; wrap.classList.add("dragging");
+      lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener("mousemove", e => {
+      if (!dragging || !edRotCanvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      edPanX += (e.clientX - lx) / rect.width;
+      edPanY += (e.clientY - ly) / rect.height;
+      lx = e.clientX; ly = e.clientY;
+      edScheduleRender();
+    });
+    window.addEventListener("mouseup", () => {
+      dragging = false; wrap.classList.remove("dragging");
+    });
+    wrap.addEventListener("wheel", e => {
+      if (!edRotCanvas) return;
+      e.preventDefault();
+      edZoomVal = Math.max(0.5, Math.min(3.0, edZoomVal - e.deltaY * 0.0025));
+      document.getElementById("edZoom").value = Math.round(edZoomVal * 100);
+      edScheduleRender();
+    }, { passive: false });
+  })();
+
+  async function savePhotoComposition() {
+    if (!edPhotoId || !edRotCanvas) return;
+    const btn = document.getElementById("btnSavePhotoEdit");
+    const status = document.getElementById("edStatus");
+    btn.disabled = true;
+    status.textContent = "Menyimpan komposisi baru ke Google Drive...";
+
+    try {
+      const outCanvas = document.createElement("canvas");
+      edDrawToCanvas(outCanvas, 1920);
+      const imageBase64 = outCanvas.toDataURL("image/jpeg", 0.85);
+      const res = await api({ action: "replacePhotoImage", photoId: edPhotoId, imageBase64 });
+      if (res.ok) {
+        status.textContent = "Berhasil disimpan!";
+        await loadEventPhotos(currentEventId);
+        setTimeout(closePhotoEditor, 600);
+      } else {
+        status.textContent = "Gagal: " + res.error;
+      }
+    } catch (err) {
+      status.textContent = "Error: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function copyLink(id) {
     const input = document.getElementById(id);
     navigator.clipboard.writeText(input.value);
@@ -690,10 +1035,10 @@
   // EXPORT SLIDESHOW.MP4 (WEBCODECS + MP4-MUXER)
   // ==========================================
   const THEME_PALETTES = {
-    "clean-white":  { bg: "#f9f8f6", text: "#1c1b1a", sub: "rgba(28,27,26,0.58)", grad: "rgba(249,248,246,0.65)" },
-    "elegant-dark": { bg: "#111111", text: "#f2ece1", sub: "rgba(242,236,225,0.62)", grad: "rgba(17,17,17,0.70)" },
-    "earthy-green": { bg: "#263129", text: "#f0ede4", sub: "rgba(240,237,228,0.65)", grad: "rgba(38,49,41,0.70)" },
-    "red-burgundy": { bg: "#3f141c", text: "#f7efe6", sub: "rgba(247,239,230,0.65)", grad: "rgba(63,20,28,0.72)" }
+    "clean-white":  { bg: "#f9f8f6", rgb: "249,248,246", text: "#1c1b1a", sub: "rgba(28,27,26,0.58)" },
+    "elegant-dark": { bg: "#0f0f0f", rgb: "15,15,15",    text: "#f3ede2", sub: "rgba(243,237,226,0.58)" },
+    "earthy-green": { bg: "#253028", rgb: "37,48,40",    text: "#f2efe7", sub: "rgba(242,239,231,0.60)" },
+    "red-burgundy": { bg: "#3d131b", rgb: "61,19,27",    text: "#f8f0e6", sub: "rgba(248,240,230,0.60)" }
   };
 
   async function exportSlideshowMP4() {
@@ -782,11 +1127,13 @@
             const capAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
             ctx.save();
             ctx.globalAlpha = Math.max(0, Math.min(1, capAlpha));
-            const grad = ctx.createLinearGradient(0, H - 220, 0, H);
-            grad.addColorStop(0, "rgba(0,0,0,0)");
-            grad.addColorStop(1, pal.grad);
+            const grad = ctx.createLinearGradient(0, H - 280, 0, H);
+            grad.addColorStop(0, `rgba(${pal.rgb}, 0)`);
+            grad.addColorStop(0.28, `rgba(${pal.rgb}, 0.22)`);
+            grad.addColorStop(0.62, `rgba(${pal.rgb}, 0.72)`);
+            grad.addColorStop(1, `rgba(${pal.rgb}, 0.96)`);
             ctx.fillStyle = grad;
-            ctx.fillRect(0, H - 220, W, 220);
+            ctx.fillRect(0, H - 280, W, 280);
 
             ctx.font = 'italic 400 34px "Cormorant Garamond", Georgia, serif';
             ctx.fillStyle = pal.text;
@@ -858,7 +1205,6 @@
     ctx.drawImage(img, x, y, drawW, drawH);
   }
 
-  // Auto-login jika sesi masih aktif
   if (auth && auth.username && auth.pin) {
     api({ action: "login" }).then(r => {
       if (r.ok) {

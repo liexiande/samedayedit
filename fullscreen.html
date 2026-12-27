@@ -10,38 +10,73 @@
       --bg: #0f0f0f;
       --text: #f3ede2;
       --footer: rgba(243, 237, 226, 0.55);
-      --caption-bg: linear-gradient(to top, rgba(15,15,15,0.75) 0%, rgba(15,15,15,0) 100%);
-      --caption-shadow: 0 2px 16px rgba(0,0,0,0.65);
+      --caption-bg: linear-gradient(
+        to top,
+        rgba(15, 15, 15, 0.96) 0%,
+        rgba(15, 15, 15, 0.86) 32%,
+        rgba(15, 15, 15, 0.52) 62%,
+        rgba(15, 15, 15, 0.16) 84%,
+        rgba(15, 15, 15, 0) 100%
+      );
+      --caption-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
     }
 
-    /* 4 Tema Wedding */
+    /* 4 Tema Wedding dengan Gradient Transparency yang Blend Halus */
     body.theme-clean-white {
       --bg: #f9f8f6;
       --text: #1c1b1a;
-      --footer: rgba(28, 27, 26, 0.54);
-      --caption-bg: linear-gradient(to top, rgba(249,248,246,0.78) 0%, rgba(249,248,246,0) 100%);
-      --caption-shadow: 0 1px 12px rgba(255,255,255,0.6);
+      --footer: rgba(28, 27, 26, 0.56);
+      --caption-bg: linear-gradient(
+        to top,
+        rgba(249, 248, 246, 0.96) 0%,
+        rgba(249, 248, 246, 0.88) 32%,
+        rgba(249, 248, 246, 0.55) 62%,
+        rgba(249, 248, 246, 0.18) 84%,
+        rgba(249, 248, 246, 0) 100%
+      );
+      --caption-shadow: 0 1px 14px rgba(249, 248, 246, 0.85);
     }
     body.theme-elegant-dark {
       --bg: #0f0f0f;
       --text: #f3ede2;
-      --footer: rgba(243, 237, 226, 0.55);
-      --caption-bg: linear-gradient(to top, rgba(15,15,15,0.75) 0%, rgba(15,15,15,0) 100%);
-      --caption-shadow: 0 2px 16px rgba(0,0,0,0.65);
+      --footer: rgba(243, 237, 226, 0.56);
+      --caption-bg: linear-gradient(
+        to top,
+        rgba(15, 15, 15, 0.96) 0%,
+        rgba(15, 15, 15, 0.86) 32%,
+        rgba(15, 15, 15, 0.52) 62%,
+        rgba(15, 15, 15, 0.16) 84%,
+        rgba(15, 15, 15, 0) 100%
+      );
+      --caption-shadow: 0 2px 18px rgba(0, 0, 0, 0.72);
     }
     body.theme-earthy-green {
       --bg: #253028;
       --text: #f2efe7;
       --footer: rgba(242, 239, 231, 0.58);
-      --caption-bg: linear-gradient(to top, rgba(37,48,40,0.78) 0%, rgba(37,48,40,0) 100%);
-      --caption-shadow: 0 2px 16px rgba(18,26,20,0.65);
+      --caption-bg: linear-gradient(
+        to top,
+        rgba(37, 48, 40, 0.96) 0%,
+        rgba(37, 48, 40, 0.86) 32%,
+        rgba(37, 48, 40, 0.54) 62%,
+        rgba(37, 48, 40, 0.16) 84%,
+        rgba(37, 48, 40, 0) 100%
+      );
+      --caption-shadow: 0 2px 18px rgba(18, 26, 20, 0.72);
     }
     body.theme-red-burgundy {
       --bg: #3d131b;
       --text: #f8f0e6;
       --footer: rgba(248, 240, 230, 0.58);
-      --caption-bg: linear-gradient(to top, rgba(61,19,27,0.8) 0%, rgba(61,19,27,0) 100%);
-      --caption-shadow: 0 2px 16px rgba(30,6,10,0.65);
+      --caption-bg: linear-gradient(
+        to top,
+        rgba(61, 19, 27, 0.96) 0%,
+        rgba(61, 19, 27, 0.86) 32%,
+        rgba(61, 19, 27, 0.54) 62%,
+        rgba(61, 19, 27, 0.16) 84%,
+        rgba(61, 19, 27, 0) 100%
+      );
+      --caption-shadow: 0 2px 18px rgba(30, 6, 10, 0.75);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -120,19 +155,19 @@
     }
     .slide-layer.active img { transform: scale(1.028); }
 
-    /* Blending Caption Overlay */
+    /* Smooth Theme-Blended Gradient Caption Overlay */
     #captionOverlay {
       position: fixed;
       left: 0; right: 0;
-      bottom: 52px;
-      padding: 42px 52px 14px;
+      bottom: 0;
+      padding: 110px 56px 66px;
       background: var(--caption-bg);
       pointer-events: none;
       opacity: 0;
       transform: translateY(10px);
       filter: blur(4px);
       transition: opacity 1.1s ease, transform 1.1s ease, filter 1.1s ease;
-      z-index: 5;
+      z-index: 6;
     }
     #captionOverlay.show {
       opacity: 1;
@@ -148,7 +183,7 @@
       color: var(--text);
       text-shadow: var(--caption-shadow);
       max-width: 65ch;
-      opacity: 0.92;
+      opacity: 0.94;
     }
 
     /* Footer Permanen */
