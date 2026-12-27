@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Studio — Live Slideshow by LIEXIANDE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8f7f5;
+      --surface: #ffffff;
+      --text: #1c1b1a;
+      --muted: #76726d;
+      --border: #e7e4df;
+      --accent: #1c1b1a;
+      --danger: #b43c3c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); padding: 40px 32px; width: 100%; max-width: 380px; border-radius: 12px; text-align: center; }
+    .login-card h1 { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 500; margin-bottom: 6px; }
+    .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+
+    /* Layout */
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; }
+    .brand { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; letter-spacing: 0.04em; }
+    .brand span { font-family: 'Inter', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-left: 8px; }
+    .layout { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 61px); }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    aside { background: var(--surface); border-right: 1px solid var(--border); padding: 20px; }
+    main { padding: 28px; max-width: 1100px; width: 100%; }
+
+    /* Controls */
+    input, select, button { font-family: inherit; font-size: 14px; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="date"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-weight: 500; transition: 0.15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: 0.88; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f2f0ec; }
+    .btn-danger { background: #fff; border-color: #f0d0d0; color: var(--danger); }
+    .btn-danger:hover { background: #fdf2f2; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* Event List */
+    .event-item { padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.15s; background: #fff; }
+    .event-item:hover { border-color: #bfb9b0; }
+    .event-item.active { border-color: var(--accent); background: #f4f2ee; }
+    .event-item h4 { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .event-item small { font-size: 12px; color: var(--muted); }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+    .card-title { font-size: 16px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Theme Cards */
+    .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px; }
+    @media (max-width: 640px) { .theme-grid { grid-template-columns: 1fr 1fr; } }
+    .theme-opt { border: 2px solid var(--border); border-radius: 10px; padding: 14px 10px; text-align: center; cursor: pointer; transition: 0.15s; }
+    .theme-opt.selected { border-color: #000; box-shadow: 0 0 0 2px rgba(0,0,0,0.08); }
+    .swatch { width: 32px; height: 32px; border-radius: 50%; margin: 0 auto 8px; border: 1px solid rgba(0,0,0,0.12); }
+    .theme-opt span { font-size: 12px; font-weight: 500; display: block; }
+
+    /* Links Box */
+    .link-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .link-row input { font-size: 12px; background: #faf9f7; color: var(--muted); }
+
+    /* Photos Grid */
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .photo-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .photo-card.is-hidden { opacity: 0.55; }
+    .photo-thumb { aspect-ratio: 4/3; background: #eee; position: relative; overflow: hidden; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 99px; }
+    .photo-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .photo-actions { display: flex; gap: 6px; margin-top: auto; }
+    .photo-actions button { flex: 1; }
+
+    /* Export Progress */
+    .progress-bar { width: 100%; height: 8px; background: #eae7e1; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+    .status-text { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="loginView">
+    <div class="login-card">
+      <h1>LIEXIANDE</h1>
+      <p>Live Slideshow Admin Panel</p>
+      <input type="password" id="pinInput" placeholder="Masukkan PIN Admin" style="margin-bottom: 12px; text-align:center;" />
+      <button class="btn btn-primary" style="width:100%" onclick="login()">Masuk</button>
+      <p id="loginErr" style="color:var(--danger); margin-top:12px; font-size:12px;"></p>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="appView" class="hidden">
+    <header>
+      <div class="brand">LIEXIANDE <span>Live Slideshow Admin</span></div>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Keluar</button>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <button class="btn btn-primary" style="width:100%; margin-bottom:16px;" onclick="openNewEventForm()">+ Buat Event Baru</button>
+        <div id="eventList"></div>
+      </aside>
+
+      <main>
+        <div id="emptyState" class="card" style="text-align:center; padding: 60px 24px; color: var(--muted);">
+          Pilih event di sebelah kiri atau buat event baru untuk mulai mengelola slideshow.
+        </div>
+
+        <div id="eventEditor" class="hidden">
+          <!-- Pengaturan Event -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="formTitle">Pengaturan Event</div>
+              <button class="btn btn-danger btn-sm hidden" id="btnDeleteEvent" onclick="deleteCurrentEvent()">Hapus Event</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:16px;">
+              <div>
+                <label>Nama Pengantin (Tampil di Footer)</label>
+                <input type="text" id="evCouple" placeholder="Contoh: Hanhan & Imelda" />
+              </div>
+              <div>
+                <label>Tanggal Acara</label>
+                <input type="date" id="evDate" />
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:16px;">
+              <div>
+                <label>Link / ID Folder Google Drive</label>
+                <input type="text" id="evFolder" placeholder="Paste URL folder Google Drive" />
+              </div>
+              <div>
+                <label>Durasi Per Slide (Detik)</label>
+                <input type="number" id="evDuration" value="5" min="2" max="20" />
+              </div>
+            </div>
+
+            <div style="margin-bottom:20px;">
+              <label>Tema Layar Fullscreen</label>
+              <div class="theme-grid" id="themePicker">
+                <div class="theme-opt" data-theme="clean-white" onclick="selectTheme('clean-white')">
+                  <div class="swatch" style="background:#f9f8f6;"></div>
+                  <span>Clean White</span>
+                </div>
+                <div class="theme-opt" data-theme="elegant-dark" onclick="selectTheme('elegant-dark')">
+                  <div class="swatch" style="background:#141414;"></div>
+                  <span>Elegant Dark</span>
+                </div>
+                <div class="theme-opt" data-theme="earthy-green" onclick="selectTheme('earthy-green')">
+                  <div class="swatch" style="background:#2e3a32;"></div>
+                  <span>Earthy Green</span>
+                </div>
+                <div class="theme-opt" data-theme="red-burgundy" onclick="selectTheme('red-burgundy')">
+                  <div class="swatch" style="background:#4a1922;"></div>
+                  <span>Red Burgundy</span>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="saveEvent()">Simpan Pengaturan Event</button>
+            <span id="saveMsg" style="font-size:12px; color:var(--muted); margin-left:12px;"></span>
+          </div>
+
+          <!-- Link Unik Event -->
+          <div class="card hidden" id="linksCard">
+            <div class="card-header">
+              <div class="card-title">Link Event Unik</div>
+            </div>
+            <label>Link Upload Tim Fotografer (team.html)</label>
+            <div class="link-row">
+              <input type="text" id="teamLink" readonly />
+              <button class="btn btn-outline btn-sm" onclick="copyLink('teamLink')">Copy</button>
+              <button class="btn btn-outline btn-sm" onclick="openLink('teamLink')">Buka</button>
+            </div>
+            <label style="margin-top:12px;">Link Layar Proyektor / LED (fullscreen.html)</label>
+            <div class="link-row">
+              <input type="text" id="screenLink" readonly />
+              <button class="btn btn-outline btn-sm" onclick="copyLink('screenLink')">Copy</button>
+              <button class="btn btn-outline btn-sm" onclick="openLink('screenLink')">Buka</button>
+            </div>
+          </div>
+
+          <!-- Export MP4 -->
+          <div class="card hidden" id="exportCard">
+            <div class="card-header">
+              <div class="card-title">Export Video Slideshow (.MP4)</div>
+              <button class="btn btn-primary btn-sm" id="btnExport" onclick="exportSlideshowMP4()">Generate & Download slideshow.mp4</button>
+            </div>
+            <p style="font-size:13px; color:var(--muted);">
+              Menggabungkan seluruh foto yang berstatus <b>Tampil</b> ke dalam video 1080p sesuai tema aktif, lengkap dengan caption & footer <i>photographed by @LIEXIANDE</i>.
+            </p>
+            <div id="exportProgressWrap" class="hidden">
+              <div class="progress-bar"><div class="progress-fill" id="exportBar"></div></div>
+              <div class="status-text" id="exportStatus">Mempersiapkan...</div>
+            </div>
+          </div>
+
+          <!-- Moderasi Foto -->
+          <div class="card hidden" id="photosCard">
+            <div class="card-header">
+              <div class="card-title">Moderasi Foto (<span id="photoCount">0</span>)</div>
+              <button class="btn btn-outline btn-sm" onclick="loadEventPhotos(currentEventId)">Refresh Foto</button>
+            </div>
+            <div class="photo-grid" id="photoGrid"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+<script>
+  // ==========================================
+  // TEMPEL URL WEB APP GOOGLE APPS SCRIPT DI SINI
+  // ==========================================
+  const API_URL = "PASTE_GAS_WEB_APP_URL_HERE";
+
+  let adminPin = sessionStorage.getItem("lxd_admin_pin") || "";
+  let events = [];
+  let currentEventId = null;
+  let currentPhotos = [];
+  let selectedTheme = "clean-white";
+
+  async function api(payload) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...payload, pin: adminPin })
+    });
+    return await res.json();
+  }
+
+  async function login() {
+    const pin = document.getElementById("pinInput").value.trim();
+    if (!pin) return;
+    adminPin = pin;
+    const res = await api({ action: "verifyPin" });
+    if (res.ok) {
+      sessionStorage.setItem("lxd_admin_pin", pin);
+      showApp();
+    } else {
+      document.getElementById("loginErr").textContent = "PIN salah.";
+    }
+  }
+
+  function logout() {
+    sessionStorage.removeItem("lxd_admin_pin");
+    location.reload();
+  }
+
+  function showApp() {
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    loadEvents();
+  }
+
+  async function loadEvents() {
+    const res = await api({ action: "getEvents" });
+    if (!res.ok) return;
+    events = res.events || [];
+    renderEventList();
+  }
+
+  function renderEventList() {
+    const el = document.getElementById("eventList");
+    if (!events.length) {
+      el.innerHTML = `<p style="font-size:13px; color:var(--muted);">Belum ada event.</p>`;
+      return;
+    }
+    el.innerHTML = events.map(ev => `
+      <div class="event-item ${ev.eventId === currentEventId ? 'active' : ''}" onclick="selectEvent('${ev.eventId}')">
+        <h4>${escapeHtml(ev.coupleName)}</h4>
+        <small>${ev.eventDate || 'Tanpa tanggal'} • ${ev.theme}</small>
+      </div>
+    `).join("");
+  }
+
+  function openNewEventForm() {
+    currentEventId = null;
+    document.getElementById("emptyState").classList.add("hidden");
+    document.getElementById("eventEditor").classList.remove("hidden");
+    document.getElementById("formTitle").textContent = "Buat Event Baru";
+    document.getElementById("evCouple").value = "";
+    document.getElementById("evDate").value = "";
+    document.getElementById("evFolder").value = "";
+    document.getElementById("evDuration").value = 5;
+    selectTheme("clean-white");
+    document.getElementById("btnDeleteEvent").classList.add("hidden");
+    document.getElementById("linksCard").classList.add("hidden");
+    document.getElementById("exportCard").classList.add("hidden");
+    document.getElementById("photosCard").classList.add("hidden");
+    renderEventList();
+  }
+
+  function selectEvent(eventId) {
+    const ev = events.find(e => e.eventId === eventId);
+    if (!ev) return;
+    currentEventId = eventId;
+    document.getElementById("emptyState").classList.add("hidden");
+    document.getElementById("eventEditor").classList.remove("hidden");
+    document.getElementById("formTitle").textContent = "Kelola Event: " + ev.coupleName;
+    document.getElementById("evCouple").value = ev.coupleName;
+    document.getElementById("evDate").value = ev.eventDate;
+    document.getElementById("evFolder").value = ev.folderId;
+    document.getElementById("evDuration").value = ev.slideDuration;
+    selectTheme(ev.theme);
+
+    const base = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+    document.getElementById("teamLink").value = `${base}team.html?event=${ev.eventId}`;
+    document.getElementById("screenLink").value = `${base}fullscreen.html?event=${ev.eventId}`;
+
+    document.getElementById("btnDeleteEvent").classList.remove("hidden");
+    document.getElementById("linksCard").classList.remove("hidden");
+    document.getElementById("exportCard").classList.remove("hidden");
+    document.getElementById("photosCard").classList.remove("hidden");
+    renderEventList();
+    loadEventPhotos(eventId);
+  }
+
+  function selectTheme(theme) {
+    selectedTheme = theme;
+    document.querySelectorAll(".theme-opt").forEach(el => {
+      el.classList.toggle("selected", el.dataset.theme === theme);
+    });
+  }
+
+  async function saveEvent() {
+    const msg = document.getElementById("saveMsg");
+    msg.textContent = "Menyimpan...";
+    const res = await api({
+      action: "saveEvent",
+      eventId: currentEventId,
+      coupleName: document.getElementById("evCouple").value,
+      eventDate: document.getElementById("evDate").value,
+      folderInput: document.getElementById("evFolder").value,
+      theme: selectedTheme,
+      slideDuration: Number(document.getElementById("evDuration").value) || 5
+    });
+    if (res.ok) {
+      msg.textContent = "Tersimpan!";
+      await loadEvents();
+      selectEvent(res.eventId);
+      setTimeout(() => msg.textContent = "", 2500);
+    } else {
+      msg.textContent = "Gagal: " + res.error;
+    }
+  }
+
+  async function deleteCurrentEvent() {
+    if (!currentEventId || !confirm("Hapus event ini dari daftar? (Foto di Drive tetap aman)")) return;
+    const res = await api({ action: "deleteEvent", eventId: currentEventId });
+    if (res.ok) {
+      currentEventId = null;
+      document.getElementById("eventEditor").classList.add("hidden");
+      document.getElementById("emptyState").classList.remove("hidden");
+      loadEvents();
+    }
+  }
+
+  async function loadEventPhotos(eventId) {
+    const grid = document.getElementById("photoGrid");
+    grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Memuat foto...</p>`;
+    const res = await api({ action: "getEventData", eventId, includeHidden: true });
+    if (!res.ok) return;
+    currentPhotos = res.photos || [];
+    document.getElementById("photoCount").textContent = currentPhotos.length;
+
+    if (!currentPhotos.length) {
+      grid.innerHTML = `<p style="font-size:13px; color:var(--muted);">Belum ada foto yang di-upload tim.</p>`;
+      return;
+    }
+
+    grid.innerHTML = currentPhotos.slice().reverse().map(p => `
+      <div class="photo-card ${p.visible ? '' : 'is-hidden'}">
+        <div class="photo-thumb">
+          <img src="https://lh3.googleusercontent.com/d/${p.fileId}=w600" referrerpolicy="no-referrer" loading="lazy" />
+          <span class="photo-badge">${escapeHtml(p.uploader)}</span>
+        </div>
+        <div class="photo-body">
+          <input type="text" value="${escapeHtml(p.caption)}" placeholder="Tanpa teks..." maxlength="80"
+            onchange="updateCaption('${p.photoId}', this.value)" style="font-size:12px; padding:6px 8px;" />
+          <div class="photo-actions">
+            <button class="btn btn-outline btn-sm" onclick="toggleVisible('${p.photoId}', ${!p.visible})">
+              ${p.visible ? 'Sembunyikan' : 'Tampilkan'}
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="deletePhoto('${p.photoId}')">Hapus</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function updateCaption(photoId, caption) {
+    await api({ action: "updatePhoto", photoId, caption });
+  }
+
+  async function toggleVisible(photoId, visible) {
+    await api({ action: "updatePhoto", photoId, visible });
+    loadEventPhotos(currentEventId);
+  }
+
+  async function deletePhoto(photoId) {
+    if (!confirm("Hapus foto ini permanen dari slideshow dan pindahkan ke Trash Drive?")) return;
+    await api({ action: "deletePhoto", photoId });
+    loadEventPhotos(currentEventId);
+  }
+
+  function copyLink(id) {
+    const input = document.getElementById(id);
+    navigator.clipboard.writeText(input.value);
+    alert("Link berhasil disalin!");
+  }
+
+  function openLink(id) {
+    window.open(document.getElementById(id).value, "_blank");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  // ==========================================
+  // EXPORT SLIDESHOW.MP4 (WEBCODECS + MP4-MUXER)
+  // ==========================================
+  const THEME_PALETTES = {
+    "clean-white":  { bg: "#f9f8f6", text: "#1c1b1a", sub: "rgba(28,27,26,0.58)", grad: "rgba(249,248,246,0.65)" },
+    "elegant-dark": { bg: "#111111", text: "#f2ece1", sub: "rgba(242,236,225,0.62)", grad: "rgba(17,17,17,0.70)" },
+    "earthy-green": { bg: "#263129", text: "#f0ede4", sub: "rgba(240,237,228,0.65)", grad: "rgba(38,49,41,0.70)" },
+    "red-burgundy": { bg: "#3f141c", text: "#f7efe6", sub: "rgba(247,239,230,0.65)", grad: "rgba(63,20,28,0.72)" }
+  };
+
+  async function exportSlideshowMP4() {
+    const visiblePhotos = currentPhotos.filter(p => p.visible);
+    if (!visiblePhotos.length) return alert("Tidak ada foto berstatus tampil untuk di-export.");
+    if (typeof VideoEncoder === "undefined") {
+      return alert("Browser ini belum mendukung WebCodecs MP4. Gunakan Chrome / Edge / Safari terbaru di desktop.");
+    }
+
+    const ev = events.find(e => e.eventId === currentEventId);
+    const btn = document.getElementById("btnExport");
+    const wrap = document.getElementById("exportProgressWrap");
+    const bar = document.getElementById("exportBar");
+    const status = document.getElementById("exportStatus");
+
+    btn.disabled = true;
+    wrap.classList.remove("hidden");
+
+    try {
+      // 1. Ambil semua foto via Base64 agar bebas CORS Canvas
+      const loadedSlides = [];
+      for (let i = 0; i < visiblePhotos.length; i++) {
+        status.textContent = `Mengunduh foto ${i + 1} dari ${visiblePhotos.length}...`;
+        bar.style.width = `${Math.round(((i + 1) / visiblePhotos.length) * 40)}%`;
+        const res = await api({ action: "getImageBase64", fileId: visiblePhotos[i].fileId });
+        if (res.ok) {
+          const img = await loadImage(res.dataUrl);
+          loadedSlides.push({ img, caption: visiblePhotos[i].caption });
+        }
+      }
+
+      // 2. Setup Canvas & MP4 Muxer (1920x1080 @ 24fps)
+      const W = 1920, H = 1080, FPS = 24;
+      const slideSec = Math.max(2, Number(ev.slideDuration) || 4);
+      const framesPerSlide = slideSec * FPS;
+      const fadeFrames = Math.round(0.6 * FPS);
+      const totalFrames = loadedSlides.length * framesPerSlide;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      const pal = THEME_PALETTES[ev.theme] || THEME_PALETTES["clean-white"];
+
+      const muxer = new Mp4Muxer.Muxer({
+        target: new Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: "avc", width: W, height: H },
+        fastStart: "in-memory"
+      });
+
+      const encoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: e => console.error(e)
+      });
+
+      encoder.configure({
+        codec: "avc1.640028",
+        width: W,
+        height: H,
+        bitrate: 6_000_000,
+        framerate: FPS
+      });
+
+      let frameIndex = 0;
+      for (let s = 0; s < loadedSlides.length; s++) {
+        const slide = loadedSlides[s];
+        const prevSlide = s > 0 ? loadedSlides[s - 1] : null;
+
+        for (let f = 0; f < framesPerSlide; f++) {
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(0, 0, W, H);
+
+          const progress = f / framesPerSlide;
+          const alpha = f < fadeFrames ? (f / fadeFrames) : 1;
+
+          // Crossfade dari slide sebelumnya
+          if (prevSlide && f < fadeFrames) {
+            ctx.save();
+            ctx.globalAlpha = 1 - alpha;
+            drawSlidePhoto(ctx, prevSlide.img, W, H, 1.03);
+            ctx.restore();
+          }
+
+          // Slide aktif dengan zoom halus
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          drawSlidePhoto(ctx, slide.img, W, H, 1 + progress * 0.03);
+          ctx.restore();
+
+          // Caption opsional (blending halus di kiri bawah)
+          if (slide.caption) {
+            const capAlpha = f < fadeFrames ? alpha : (f > framesPerSlide - fadeFrames ? (framesPerSlide - f) / fadeFrames : 1);
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, capAlpha));
+            const grad = ctx.createLinearGradient(0, H - 220, 0, H);
+            grad.addColorStop(0, "rgba(0,0,0,0)");
+            grad.addColorStop(1, pal.grad);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, H - 220, W, 220);
+
+            ctx.font = 'italic 400 34px "Cormorant Garamond", Georgia, serif';
+            ctx.fillStyle = pal.text;
+            ctx.textAlign = "left";
+            ctx.fillText(slide.caption, 84, H - 96);
+            ctx.restore();
+          }
+
+          // Footer permanen
+          ctx.save();
+          ctx.font = '400 18px "Inter", sans-serif';
+          ctx.fillStyle = pal.sub;
+          ctx.textAlign = "center";
+          ctx.fillText(`photographed by @LIEXIANDE for ${ev.coupleName}`, W / 2, H - 36);
+          ctx.restore();
+
+          const frame = new VideoFrame(canvas, { timestamp: Math.round((frameIndex * 1_000_000) / FPS) });
+          encoder.encode(frame, { keyFrame: frameIndex % (FPS * 2) === 0 });
+          frame.close();
+          frameIndex++;
+
+          if (frameIndex % 12 === 0) {
+            const pct = 40 + Math.round((frameIndex / totalFrames) * 58);
+            bar.style.width = `${pct}%`;
+            status.textContent = `Merender video... ${pct}%`;
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+      }
+
+      status.textContent = "Finalisasi file slideshow.mp4...";
+      await encoder.flush();
+      muxer.finalize();
+
+      const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `slideshow-${ev.coupleName.replace(/[^a-zA-Z0-9]/g, "_")}.mp4`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      bar.style.width = "100%";
+      status.textContent = "Selesai! File slideshow.mp4 berhasil diunduh.";
+    } catch (err) {
+      status.textContent = "Gagal merender: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function drawSlidePhoto(ctx, img, W, H, scaleFactor) {
+    const padTop = 44, padBottom = 84, padX = 64;
+    const maxW = W - padX * 2;
+    const maxH = H - padTop - padBottom;
+    const ratio = Math.min(maxW / img.width, maxH / img.height);
+    const drawW = img.width * ratio * scaleFactor;
+    const drawH = img.height * ratio * scaleFactor;
+    const x = (W - drawW) / 2;
+    const y = padTop + (maxH - drawH) / 2;
+    ctx.drawImage(img, x, y, drawW, drawH);
+  }
+
+  if (adminPin) {
+    api({ action: "verifyPin" }).then(r => { if (r.ok) showApp(); });
+  }
+</script>
+</body>
+</html>
