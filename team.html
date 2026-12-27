@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Team Upload — LIEXIANDE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#121212; --card:#1c1c1c; --text:#f5f4f0; --muted:#9a9790; --border:#2e2e2e; --accent:#f5f4f0; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Inter', sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    .container { max-width:600px; margin:0 auto; padding:20px 16px; }
+    header { text-align:center; margin-bottom:20px; }
+    header .sub { font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--muted); }
+    header h1 { font-family:'Cormorant Garamond', serif; font-size:28px; font-weight:500; margin-top:4px; }
+
+    /* Tabs */
+    .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:4px; margin-bottom:20px; }
+    .tab-btn { background:none; border:none; color:var(--muted); padding:10px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; }
+    .tab-btn.active { background:var(--accent); color:#111; }
+
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:16px; }
+    .hidden { display:none !important; }
+    label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin-bottom:6px; }
+    input[type="text"] { width:100%; padding:11px 12px; background:#121212; border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:14px; outline:none; }
+    input[type="text"]:focus { border-color:var(--accent); }
+
+    /* Upload Dropzone */
+    .dropzone { border:1.5px dashed #444; border-radius:12px; padding:32px 16px; text-align:center; cursor:pointer; transition:0.15s; }
+    .dropzone:hover { border-color:#888; }
+    .dropzone p { font-size:14px; color:var(--muted); }
+
+    /* Canvas Preview */
+    .preview-wrap { background:#0a0a0a; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; margin-bottom:16px; min-height:240px; max-height:420px; }
+    canvas { max-width:100%; max-height:400px; display:block; }
+
+    /* Tools */
+    .tool-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    .chip { background:#262626; border:1px solid var(--border); color:var(--text); padding:7px 12px; border-radius:8px; font-size:12px; cursor:pointer; }
+    .chip.active { background:var(--accent); color:#111; border-color:var(--accent); }
+
+    .slider-group { margin-bottom:12px; }
+    .slider-head { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    input[type="range"] { width:100%; accent-color:#f5f4f0; }
+
+    .btn-submit { width:100%; padding:14px; background:var(--accent); color:#111; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; margin-top:8px; }
+    .btn-submit:disabled { opacity:0.5; cursor:not-allowed; }
+    .char-count { text-align:right; font-size:11px; color:var(--muted); margin-top:4px; }
+
+    /* Gallery Tab */
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .thumb-card { background:#121212; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    .thumb-card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+    .thumb-meta { padding:8px; font-size:11px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="sub">LIEXIANDE TEAM PORTAL</div>
+      <h1 id="coupleTitle">Memuat Event...</h1>
+    </header>
+
+    <div id="errorBox" class="card hidden" style="text-align:center; color:#ff8080;"></div>
+
+    <div id="mainContent" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnUpload" onclick="switchTab('upload')">Upload & Edit</button>
+        <button class="tab-btn" id="tabBtnList" onclick="switchTab('list')">Sudah Di-upload (<span id="upCount">0</span>)</button>
+      </div>
+
+      <!-- TAB 1: UPLOAD & EDIT -->
+      <div id="tabUpload">
+        <div class="card">
+          <label>Nama Fotografer</label>
+          <input type="text" id="uploaderName" placeholder="Mis. Andri / Budi" />
+        </div>
+
+        <div class="card">
+          <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFile(this.files[0])" />
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <p>Tap untuk pilih foto dari kamera / galeri</p>
+          </div>
+
+          <div id="editorWrap" class="hidden">
+            <div class="preview-wrap"><canvas id="previewCanvas"></canvas></div>
+
+            <label>Rotate & Rasio Crop</label>
+            <div class="tool-row">
+              <button class="chip" onclick="rotate(-90)">↺ -90°</button>
+              <button class="chip" onclick="rotate(90)">↻ +90°</button>
+              <button class="chip active" data-crop="orig" onclick="setCrop('orig', this)">Asli</button>
+              <button class="chip" data-crop="16:9" onclick="setCrop('16:9', this)">16:9</button>
+              <button class="chip" data-crop="3:2" onclick="setCrop('3:2', this)">3:2</button>
+              <button class="chip" data-crop="4:5" onclick="setCrop('4:5', this)">4:5</button>
+              <button class="chip" data-crop="1:1" onclick="setCrop('1:1', this)">1:1</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head"><span>Exposure</span><span id="valExp">100%</span></div>
+              <input type="range" id="slExp" min="60" max="150" value="100" oninput="renderPreview()" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Contrast</span><span id="valCon">100%</span></div>
+              <input type="range" id="slCon" min="60" max="150" value="100" oninput="renderPreview()" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Saturation</span><span id="valSat">100%</span></div>
+              <input type="range" id="slSat" min="0" max="160" value="100" oninput="renderPreview()" />
+            </div>
+
+            <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+              <button class="chip" onclick="resetEdit()">Reset Edit</button>
+              <button class="chip" onclick="document.getElementById('fileInput').click()">Ganti Foto</button>
+            </div>
+
+            <label>Teks Singkat di Layar (Opsional)</label>
+            <input type="text" id="captionInput" maxlength="70" placeholder="Mis. First Look — Morning Prep"
+              oninput="document.getElementById('charCount').textContent = this.value.length + '/70'" />
+            <div class="char-count" id="charCount">0/70</div>
+
+            <button class="btn-submit" id="btnUpload" onclick="uploadPhoto()">Kirim ke Live Slideshow</button>
+            <p id="uploadStatus" style="text-align:center; font-size:12px; color:var(--muted); margin-top:10px;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: RIWAYAT UPLOAD -->
+      <div id="tabList" class="hidden">
+        <div class="grid" id="uploadedGrid"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const API_URL = "PASTE_GAS_WEB_APP_URL_HERE";
+  const eventId = new URLSearchParams(location.search).get("event");
+
+  let origImg = null;
+  let rotation = 0;
+  let cropRatio = "orig";
+
+  // Restore nama fotografer
+  document.getElementById("uploaderName").value = localStorage.getItem("lxd_uploader") || "";
+  document.getElementById("uploaderName").addEventListener("input", e => {
+    localStorage.setItem("lxd_uploader", e.target.value);
+  });
+
+  async function init() {
+    if (!eventId) {
+      showError("Link event tidak valid. Minta link unik dari Admin.");
+      return;
+    }
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "getEventData", eventId })
+    }).then(r => r.json());
+
+    if (!res.ok) {
+      showError(res.error || "Event tidak ditemukan.");
+      return;
+    }
+    document.getElementById("coupleTitle").textContent = res.event.coupleName;
+    document.getElementById("mainContent").classList.remove("hidden");
+    renderUploaded(res.photos || []);
+  }
+
+  function showError(msg) {
+    document.getElementById("coupleTitle").textContent = "Error";
+    const box = document.getElementById("errorBox");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tabBtnUpload").classList.toggle("active", tab === "upload");
+    document.getElementById("tabBtnList").classList.toggle("active", tab === "list");
+    document.getElementById("tabUpload").classList.toggle("hidden", tab !== "upload");
+    document.getElementById("tabList").classList.toggle("hidden", tab !== "list");
+    if (tab === "list") refreshUploaded();
+  }
+
+  async function refreshUploaded() {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "getEventData", eventId })
+    }).then(r => r.json());
+    if (res.ok) renderUploaded(res.photos || []);
+  }
+
+  function renderUploaded(photos) {
+    document.getElementById("upCount").textContent = photos.length;
+    const grid = document.getElementById("uploadedGrid");
+    if (!photos.length) {
+      grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; color:var(--muted); font-size:13px;">Belum ada foto.</p>`;
+      return;
+    }
+    grid.innerHTML = photos.slice().reverse().map(p => `
+      <div class="thumb-card">
+        <img src="https://lh3.googleusercontent.com/d/${p.fileId}=w500" referrerpolicy="no-referrer" loading="lazy" />
+        <div class="thumb-meta">
+          <b>${p.uploader}</b>${p.caption ? `<br>${p.caption}` : ''}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        origImg = img;
+        resetEdit();
+        document.getElementById("dropzone").classList.add("hidden");
+        document.getElementById("editorWrap").classList.remove("hidden");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function rotate(deg) {
+    rotation = (rotation + deg + 360) % 360;
+    renderPreview();
+  }
+
+  function setCrop(ratio, btn) {
+    cropRatio = ratio;
+    document.querySelectorAll("[data-crop]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderPreview();
+  }
+
+  function resetEdit() {
+    rotation = 0;
+    cropRatio = "orig";
+    document.getElementById("slExp").value = 100;
+    document.getElementById("slCon").value = 100;
+    document.getElementById("slSat").value = 100;
+    document.querySelectorAll("[data-crop]").forEach(b => b.classList.toggle("active", b.dataset.crop === "orig"));
+    renderPreview();
+  }
+
+  function drawEditedToCanvas(targetCanvas, maxEdge) {
+    if (!origImg) return;
+    const exp = document.getElementById("slExp").value;
+    const con = document.getElementById("slCon").value;
+    const sat = document.getElementById("slSat").value;
+    document.getElementById("valExp").textContent = exp + "%";
+    document.getElementById("valCon").textContent = con + "%";
+    document.getElementById("valSat").textContent = sat + "%";
+
+    // 1. Rotate terlebih dahulu ke canvas sementara
+    const isSwapped = rotation === 90 || rotation === 270;
+    const rotW = isSwapped ? origImg.height : origImg.width;
+    const rotH = isSwapped ? origImg.width : origImg.height;
+
+    const tmp = document.createElement("canvas");
+    tmp.width = rotW; tmp.height = rotH;
+    const tctx = tmp.getContext("2d");
+    tctx.translate(rotW / 2, rotH / 2);
+    tctx.rotate((rotation * Math.PI) / 180);
+    tctx.drawImage(origImg, -origImg.width / 2, -origImg.height / 2);
+
+    // 2. Hitung crop area (center crop)
+    let sx = 0, sy = 0, sw = rotW, sh = rotH;
+    if (cropRatio !== "orig") {
+      const [rw, rh] = cropRatio.split(":").map(Number);
+      const targetRatio = rw / rh;
+      const curRatio = rotW / rotH;
+      if (curRatio > targetRatio) {
+        sw = rotH * targetRatio;
+        sx = (rotW - sw) / 2;
+      } else {
+        sh = rotW / targetRatio;
+        sy = (rotH - sh) / 2;
+      }
+    }
+
+    // 3. Resize sesuai maxEdge
+    let outW = sw, outH = sh;
+    if (Math.max(outW, outH) > maxEdge) {
+      const scale = maxEdge / Math.max(outW, outH);
+      outW = Math.round(outW * scale);
+      outH = Math.round(outH * scale);
+    }
+
+    targetCanvas.width = outW;
+    targetCanvas.height = outH;
+    const ctx = targetCanvas.getContext("2d");
+    ctx.filter = `brightness(${exp}%) contrast(${con}%) saturate(${sat}%)`;
+    ctx.drawImage(tmp, sx, sy, sw, sh, 0, 0, outW, outH);
+  }
+
+  function renderPreview() {
+    drawEditedToCanvas(document.getElementById("previewCanvas"), 900);
+  }
+
+  async function uploadPhoto() {
+    if (!origImg) return;
+    const btn = document.getElementById("btnUpload");
+    const status = document.getElementById("uploadStatus");
+    btn.disabled = true;
+    status.textContent = "Memproses & mengunggah foto...";
+
+    try {
+      const exportCanvas = document.createElement("canvas");
+      drawEditedToCanvas(exportCanvas, 1920);
+      const imageBase64 = exportCanvas.toDataURL("image/jpeg", 0.85);
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "uploadPhoto",
+          eventId,
+          imageBase64,
+          caption: document.getElementById("captionInput").value.trim(),
+          uploader: document.getElementById("uploaderName").value.trim() || "Tim"
+        })
+      }).then(r => r.json());
+
+      if (res.ok) {
+        status.textContent = "Berhasil! Foto akan segera tampil di layar.";
+        document.getElementById("captionInput").value = "";
+        document.getElementById("charCount").textContent = "0/70";
+        document.getElementById("fileInput").value = "";
+        origImg = null;
+        setTimeout(() => {
+          document.getElementById("editorWrap").classList.add("hidden");
+          document.getElementById("dropzone").classList.remove("hidden");
+          status.textContent = "";
+          refreshUploaded();
+        }, 1200);
+      } else {
+        status.textContent = "Gagal: " + res.error;
+      }
+    } catch (err) {
+      status.textContent = "Koneksi bermasalah. Coba lagi.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
