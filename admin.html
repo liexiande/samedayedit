@@ -1810,13 +1810,12 @@
     if (!url) return;
     const ev = events.find(e => e.eventId === currentEventId);
     const coupleName = ev && ev.coupleName ? ev.coupleName.trim() : "Event";
-    const dateLine = ev && ev.eventDate ? `\nTanggal: ${ev.eventDate}` : "";
 
     let message = "";
     if (id === "teamLink") {
-      message = `Hello,\n\nTeam LIEXIANDE,\n\nBerikut link *Team Upload* untuk Live Slideshow *${coupleName}*:${dateLine}\n\n${url}\n\nsilakan upload foto pilihan, atur komposisi dan tambahkan caption jika ada di link yang ada diatas\n\n\nselamat bertugas ya!\n\n\n@liexiande`;
+      message = `Hello,\n\nTeam LIEXIANDE,\n\nBerikut link *Team Upload* untuk Live Slideshow *${coupleName}*:\n\n${url}\n\nsilakan upload foto pilihan, atur komposisi dan tambahkan caption jika ada di link yang ada diatas\n\n\nselamat bertugas ya!\n\n\n@liexiande`;
     } else if (id === "screenLink") {
-      message = `Hello,\nBerikut link *Live Slideshow (Fullscreen)* untuk acara *${coupleName}*:${dateLine}\n\n${url}\n\n*Tips:* Buka di browser laptop/PC yang terhubung ke proyektor atau LED, lalu klik tombol *FULLSCREEN* di pojok kanan atas. Foto akan otomatis tampil dan ter-update secara live.`;
+      message = `Hello,\nBerikut link *Live Slideshow (Fullscreen)* untuk acara *${coupleName}*:\n\n${url}\n\n*Tips:* Buka di browser laptop/PC yang terhubung ke proyektor atau LED, lalu klik tombol *FULLSCREEN* di pojok kanan atas. Foto akan otomatis tampil dan ter-update secara live.`;
     } else {
       message = `${coupleName}\n\n${url}\n`;
     }
