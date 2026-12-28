@@ -1859,8 +1859,8 @@
       const muxer = new Mp4Muxer.Muxer({
         target: new Mp4Muxer.ArrayBufferTarget(),
         video: { codec: "avc", width: W, height: H },
-        // Hindari penggandaan RAM saat slide sangat banyak (>60 slide)
-        fastStart: totalSlides <= 60 ? "in-memory" : false
+        firstTimestampBehavior: "offset",
+        fastStart: "in-memory"
       });
 
       const targetBitrate = totalSlides > 100 ? 4_000_000 : 5_500_000;
@@ -1884,22 +1884,23 @@
         }
         return await new Promise(resolve => {
           let failed = false;
+          let gotChunk = false;
           let probeEnc = null;
           try {
             probeEnc = new VideoEncoder({
-              output: () => {},
+              output: (chunk) => { if (chunk && chunk.byteLength > 0) gotChunk = true; },
               error: () => { failed = true; resolve(false); }
             });
             probeEnc.configure(cfg);
             const testCanvas = document.createElement("canvas");
             testCanvas.width = cfg.width;
             testCanvas.height = cfg.height;
-            const testFrame = new VideoFrame(testCanvas, { timestamp: 0 });
+            const testFrame = new VideoFrame(testCanvas, { timestamp: 0, duration: Math.round(1_000_000 / FPS) });
             probeEnc.encode(testFrame, { keyFrame: true });
             testFrame.close();
             probeEnc.flush().then(() => {
               try { probeEnc.close(); } catch (e) {}
-              if (!failed) resolve(true);
+              if (!failed) resolve(gotChunk);
             }).catch(() => {
               try { probeEnc.close(); } catch (e) {}
               if (!failed) resolve(false);
@@ -1934,8 +1935,19 @@
       }
 
       let encoderError = null;
+      let encodedChunks = 0;
+      let encodedBytes = 0;
       encoder = new VideoEncoder({
-        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        output: (chunk, meta) => {
+          try {
+            muxer.addVideoChunk(chunk, meta);
+            encodedChunks++;
+            encodedBytes += chunk.byteLength || 0;
+          } catch (muxErr) {
+            encoderError = muxErr;
+            console.error("Muxer error:", muxErr);
+          }
+        },
         error: e => { encoderError = e; console.error("VideoEncoder error:", e); }
       });
       encoder.configure(chosenConfig);
@@ -2033,7 +2045,10 @@
           ctx.fillText(`photographed by @LIEXIANDE for ${ev.coupleName}`, W / 2, H - 36);
           ctx.restore();
 
-          const frame = new VideoFrame(canvas, { timestamp: Math.round((frameIndex * 1_000_000) / FPS) });
+          const frame = new VideoFrame(canvas, {
+            timestamp: Math.round((frameIndex * 1_000_000) / FPS),
+            duration: Math.round(1_000_000 / FPS)
+          });
           encoder.encode(frame, { keyFrame: frameIndex % (FPS * 2) === 0 });
           frame.close();
           frameIndex++;
@@ -2063,8 +2078,13 @@
       status.textContent = "Menyelesaikan antrean encoder...";
 
       await encoder.flush();
+      if (encoderError) throw encoderError;
       encoder.close();
       encoder = null;
+
+      if (encodedChunks === 0) {
+        throw new Error("Encoder tidak menghasilkan frame video (0 chunk). Coba kurangi jumlah slide atau gunakan browser Safari/Chrome terbaru.");
+      }
 
       muxer.finalize();
 
