@@ -76,6 +76,8 @@
     .btn-danger { background: #fff; border-color: #f0d0d0; color: var(--danger); }
     .btn-danger:hover { background: #fdf2f2; }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-wa { background: #25D366; color: #fff; border-color: #25D366; }
+    .btn-wa:hover { background: #1ebe5d; border-color: #1ebe5d; }
 
     /* Event List */
     .event-item { padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; cursor: pointer; transition: 0.15s; background: #fff; }
@@ -476,12 +478,14 @@
               <input type="text" id="teamLink" readonly />
               <button class="btn btn-outline btn-sm" onclick="copyLink('teamLink')">Copy</button>
               <button class="btn btn-outline btn-sm" onclick="openLink('teamLink')">Buka</button>
+              <button class="btn btn-wa btn-sm" onclick="shareWhatsApp('teamLink')">WhatsApp</button>
             </div>
             <label style="margin-top:12px;">Link Layar Proyektor / LED (fullscreen.html)</label>
             <div class="link-row">
               <input type="text" id="screenLink" readonly />
               <button class="btn btn-outline btn-sm" onclick="copyLink('screenLink')">Copy</button>
               <button class="btn btn-outline btn-sm" onclick="openLink('screenLink')">Buka</button>
+              <button class="btn btn-wa btn-sm" onclick="shareWhatsApp('screenLink')">WhatsApp</button>
             </div>
             <label style="margin-top:12px;">Folder Google Drive Klien (Otomatis)</label>
             <div class="link-row">
@@ -968,8 +972,10 @@
     selectTheme(ev.theme);
 
     const base = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
-    document.getElementById("teamLink").value = `${base}team.html?event=${ev.eventId}`;
-    document.getElementById("screenLink").value = `${base}fullscreen.html?event=${ev.eventId}`;
+    const coupleSlug = slugifyCouple(ev.coupleName);
+    const coupleParam = coupleSlug ? `&couple=${encodeURIComponent(coupleSlug)}` : "";
+    document.getElementById("teamLink").value = `${base}team.html?event=${ev.eventId}${coupleParam}`;
+    document.getElementById("screenLink").value = `${base}fullscreen.html?event=${ev.eventId}${coupleParam}`;
     document.getElementById("driveLink").value = ev.folderUrl || `https://drive.google.com/drive/folders/${ev.folderId}`;
 
     document.getElementById("btnDeleteEvent").classList.remove("hidden");
@@ -1768,14 +1774,55 @@
     }
   }
 
+  function slugifyCouple(name) {
+    return String(name || "")
+      .trim()
+      .replace(/&/g, "-")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
   function copyLink(id) {
     const input = document.getElementById(id);
-    navigator.clipboard.writeText(input.value);
-    alert("Link berhasil disalin!");
+    const url = input.value;
+    const ev = events.find(e => e.eventId === currentEventId);
+    const coupleName = ev && ev.coupleName ? ev.coupleName.trim() : "";
+
+    let label = "";
+    if (id === "teamLink") label = "Team Upload";
+    else if (id === "screenLink") label = "Live Slideshow (Fullscreen)";
+    else if (id === "driveLink") label = "Folder Google Drive";
+
+    const textToCopy = coupleName
+      ? `${label} — ${coupleName}\n${url}`
+      : url;
+
+    navigator.clipboard.writeText(textToCopy);
+    alert(coupleName ? `Link ${label} (${coupleName}) berhasil disalin!` : "Link berhasil disalin!");
   }
 
   function openLink(id) {
     window.open(document.getElementById(id).value, "_blank");
+  }
+
+  function shareWhatsApp(id) {
+    const url = document.getElementById(id).value;
+    if (!url) return;
+    const ev = events.find(e => e.eventId === currentEventId);
+    const coupleName = ev && ev.coupleName ? ev.coupleName.trim() : "Event";
+    const dateLine = ev && ev.eventDate ? `\nTanggal: ${ev.eventDate}` : "";
+
+    let message = "";
+    if (id === "teamLink") {
+      message = `Hello,\n\nTeam LIEXIANDE,\n\nBerikut link *Team Upload* untuk Live Slideshow *${coupleName}*:${dateLine}\n\n${url}\n\nsilakan upload foto pilihan, atur komposisi dan tambahkan caption jika ada di link yang ada diatas\n\n\nselamat bertugas ya!\n\n\n@liexiande`;
+    } else if (id === "screenLink") {
+      message = `Hello,\nBerikut link *Live Slideshow (Fullscreen)* untuk acara *${coupleName}*:${dateLine}\n\n${url}\n\n*Tips:* Buka di browser laptop/PC yang terhubung ke proyektor atau LED, lalu klik tombol *FULLSCREEN* di pojok kanan atas. Foto akan otomatis tampil dan ter-update secara live.`;
+    } else {
+      message = `${coupleName}\n\n${url}\n`;
+    }
+
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank");
   }
 
   function escapeHtml(str) {
