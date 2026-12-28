@@ -2148,7 +2148,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    const mainFontSize = W <= 1080 ? 52 : 64;
+    const mainFontSize = W <= 1080 ? 42 : 50;
     ctx.font = `400 ${mainFontSize}px "Times New Roman", Times, Georgia, serif`;
     const maxTextW = W * 0.78;
     const lines = wrapLinesMP4(ctx, mainText, maxTextW);
@@ -2168,7 +2168,7 @@
     if (hasSub) {
       ctx.fillStyle = pal.sub;
       ctx.fillRect(W / 2 - 32, curY - lineH / 2 + 22, 64, 1.5);
-      const subFontSize = W <= 1080 ? 20 : 22;
+      const subFontSize = W <= 1080 ? 16 : 18;
       ctx.font = `300 ${subFontSize}px "Inter", sans-serif`;
       ctx.fillText(subText.toUpperCase(), W / 2, curY - lineH / 2 + 56);
     }
@@ -2178,15 +2178,15 @@
   function drawCaptionBarMP4(ctx, text, pos, pal, W, H, alpha, measureStr) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    const fontSize = W <= 1080 ? 30 : 36;
+    const fontSize = W <= 1080 ? 22 : 25;
     ctx.font = `400 ${fontSize}px "Times New Roman", Times, Georgia, serif`;
     ctx.textBaseline = "middle";
 
     const maxBarW = W - 96;
-    const textW = Math.min(maxBarW - 110, ctx.measureText(measureStr || text).width);
-    const padX = W <= 1080 ? 52 : 76;
-    const barH = W <= 1080 ? 64 : 74;
-    const barW = Math.min(maxBarW, Math.max(260, textW + padX * 2));
+    const textW = Math.min(maxBarW - 96, ctx.measureText(measureStr || text).width);
+    const padX = W <= 1080 ? 40 : 56;
+    const barH = W <= 1080 ? 48 : 54;
+    const barW = Math.min(maxBarW, Math.max(220, textW + padX * 2));
 
     let x = (W - barW) / 2;
     let textX = W / 2;
@@ -2204,7 +2204,7 @@
 
     let y = H - 84 - barH;
     if (pos.startsWith("top")) {
-      y = 64;
+      y = 48;
     } else if (pos.startsWith("middle") || pos === "center") {
       y = (H - 54 - barH) / 2;
     }
